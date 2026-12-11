@@ -228,7 +228,7 @@
   .town-btn{border:none;background:rgba(159,224,221,.14);color:#cdeee9;width:20px;height:20px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
   .town-btn:hover{background:#2c8585;color:#fff}
   .town-body{position:relative;flex:1;min-height:0;background:#124748}
-  #townCv{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none}
+  #townCv{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
   .town-hud{position:absolute;left:8px;bottom:6px;font-size:10px;color:#0b6384;background:rgba(255,255,255,.72);border-radius:6px;padding:3px 7px;pointer-events:none;line-height:1.4}
   .town-move{position:absolute;right:8px;bottom:6px;display:none;flex-direction:column;gap:3px;z-index:2}
   .town-move.on{display:flex}
@@ -256,9 +256,9 @@
   .town.round #townClose{left:267px;top:37px}
   .town.round .town-btn:hover{background:#9fe0dd;color:#0a3233}
   .town.round .town-min{display:none}
-  .town.round .town-body{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background:#124748;border-radius:50%;overflow:hidden;cursor:grab}
+  .town.round .town-body{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background:#124748;border-radius:50%;overflow:hidden;cursor:grab;touch-action:none}
   .town.round.dragging .town-body{cursor:grabbing}
-  .town.round #townCv{width:100%;height:100%;object-fit:fill}
+  .town.round #townCv{width:100%;height:100%;object-fit:fill;border-radius:50%}
   .town.round .town-hud{display:none}
   .town.round .town-move{right:20px;bottom:56px}
   .town.round .town-frag{padding:12px}
