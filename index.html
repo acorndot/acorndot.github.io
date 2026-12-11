@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>acorndot</title>
-<meta name="description" content="赛博生物，改参数变形。欢迎来玩~">
-<meta property="og:title" content="赛博生物，改参数变形。欢迎来玩~">
-<meta property="og:description" content="赛博生物，改参数变形。欢迎来玩~">
+<meta name="description" content="数字生命：用公式生成上万粒子的数字生命。致敬Yuruyurau。共 20 种：迭代星云、丝带、莲鱼、羽须、飘羽、舞鱼、双生、带鱼、棘龙、简单参数造物、自定义公式等，可调系数、换种子、切换皮肤。">
+<meta property="og:title" content="数字生命 · acorndot">
+<meta property="og:description" content="数字生命：用公式生成上万粒子的数字生命。致敬Yuruyurau。共 20 种，可调系数、换种子、切换皮肤。">
 <style>
   :root{
     --ink:#0d5a78; --blue:#1e8fb8; --deep:#075a80; --pale:#e8fbff;
@@ -96,7 +96,7 @@
   .post .tag.on{background:#1e8fb8;color:#fff;box-shadow:0 0 0 2px rgba(30,143,184,.2)}
   .post .detail{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(30,143,184,.3);font-size:12px;color:#3c7189;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:min(46vh,420px);overflow:auto;scrollbar-width:thin}
   .post.open .detail{display:block}
-  /* 赛博生物入口卡：复用作品卡 .post 版式，和上面的占位卡统一 */
+  /* 数字生命入口卡：复用作品卡 .post 版式，和上面的占位卡统一 */
   .entry-card{display:block;text-decoration:none;margin-bottom:12px;cursor:default}
   .entry-card:hover{transform:none;background:rgba(255,255,255,.62);box-shadow:none}
   .post .title-link{color:inherit;text-decoration:none;cursor:pointer}
@@ -228,7 +228,7 @@
   .town-btn{border:none;background:rgba(159,224,221,.14);color:#cdeee9;width:20px;height:20px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
   .town-btn:hover{background:#2c8585;color:#fff}
   .town-body{position:relative;flex:1;min-height:0;background:#124748}
-  #townCv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+  #townCv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none}
   .town-hud{position:absolute;left:8px;bottom:6px;font-size:10px;color:#0b6384;background:rgba(255,255,255,.72);border-radius:6px;padding:3px 7px;pointer-events:none;line-height:1.4}
   .town-move{position:absolute;right:8px;bottom:6px;display:none;flex-direction:column;gap:3px;z-index:2}
   .town-move.on{display:flex}
@@ -415,6 +415,52 @@
 </div>
 
 <script>
+/* 旧系统兼容（iOS 12 及更早没有 Pointer Events）：把手指事件转成同名的指针事件，
+   下面按指针事件写的交互（点按波纹、水母游动、窗口拖动、转视角、按住走路）在旧系统上才收得到。
+   只有页面代码调用了 setPointerCapture（表示"这次触摸我要接管"）时，才拦住手指移动，避免连带滚动页面；
+   抬起时不拦，这样"点一下"仍然有效。新系统自带指针事件，这段直接跳过。 */
+(function(){
+  if(window.PointerEvent) return;
+  var held = {};
+  if(!Element.prototype.setPointerCapture){
+    Element.prototype.setPointerCapture = function(id){ held[id] = true; };
+    Element.prototype.releasePointerCapture = function(id){ delete held[id]; };
+  }
+  function fire(type, t, target){
+    var ev = new Event(type, {bubbles:true, cancelable:true});
+    ['clientX','clientY','pageX','pageY','screenX','screenY'].forEach(function(k){
+      Object.defineProperty(ev, k, {value:t[k], enumerable:true});
+    });
+    Object.defineProperty(ev, 'pointerId',   {value:t.identifier, enumerable:true});
+    Object.defineProperty(ev, 'pointerType', {value:'touch', enumerable:true});
+    Object.defineProperty(ev, 'isPrimary',   {value:true, enumerable:true});
+    Object.defineProperty(ev, 'button',      {value:type === 'pointerdown' ? 0 : -1, enumerable:true});
+    Object.defineProperty(ev, 'buttons',    {value:type === 'pointerup' ? 0 : 1, enumerable:true});
+    target.dispatchEvent(ev);
+  }
+  function one(e){
+    if(e.touches.length > 1) return null;                      // 多指操作只认第一根
+    var t = e.changedTouches[0]; return t || null;
+  }
+  document.addEventListener('touchstart', function(e){ var t = one(e); if(t) fire('pointerdown', t, e.target); }, {passive:true});
+  document.addEventListener('touchmove', function(e){
+    var t = one(e); if(!t) return;
+    fire('pointermove', t, e.target);
+    if(held[t.identifier] && e.cancelable) e.preventDefault(); // 正在拖动时拦住页面滚动
+  }, {passive:false});
+  function end(e, type){
+    var t = one(e); if(!t) return;
+    if(type === 'pointerup') fire('pointerup', t, e.target);
+    else {
+      var ev = new Event('pointercancel', {bubbles:true});
+      Object.defineProperty(ev, 'pointerId', {value:t.identifier, enumerable:true});
+      e.target.dispatchEvent(ev);
+    }
+    delete held[t.identifier];
+  }
+  document.addEventListener('touchend',     function(e){ end(e, 'pointerup'); },    {passive:true});
+  document.addEventListener('touchcancel', function(e){ end(e, 'pointercancel'); }, {passive:true});
+})();
 (function(){
   'use strict';
 
@@ -425,7 +471,7 @@
      {
        id:    'my-game',              // 唯一英文标识，别和别的重复
        title: '作品标题',
-       url:   'games/你的页面.html',  // 点标题打开的内嵌页面；和赛博生物一样在本页窗口里打开
+       url:   'games/你的页面.html',  // 点标题打开的内嵌页面；和数字生命一样在本页窗口里打开
        desc:  '一句话简介（列表里显示）',
        tags:  ['标签1', '标签2'],     // 右侧标签索引会自动生成，无需手动维护
        date:  '2026-11-30 01:53:19', // 支持精确到秒；也可用下面的 nowStamp() 自动填当前时间
@@ -465,7 +511,7 @@
     });
     return out;
   }
-  /* 入口卡（赛博生物）不算 posts 里的作品数，但也是一条可筛选内容：
+  /* 入口卡（数字生命）不算 posts 里的作品数，但也是一条可筛选内容：
      点它卡片上的标签 → 右侧索引高亮同名标签，并列出它自己。 */
   const indexEntryCard = document.querySelector('.entry-card.post');
   const featureEntry = indexEntryCard ? (function(){
@@ -475,7 +521,7 @@
     const link = indexEntryCard.querySelector('.title-link');
     return {
       id: 'cyber-creatures',
-      title: txt('.t1') || '赛博生物',
+      title: txt('.t1') || '数字生命',
       kind: txt('.pt .title-link span:not(.t1)').replace(/^·\s*/, '') || '可互动网页',
       url: link ? (link.getAttribute('href') || '') : '',   // 和其它作品一样：标题链接的内嵌地址
       desc: txt('.pd'),
@@ -551,7 +597,7 @@
     return base.filter(p => p !== featureEntry);
   }
 
-  /* 作品数量按实际可见的作品算：赛博生物入口卡也算 1 件，以后 posts 加一条就自动 +1 */
+  /* 作品数量按实际可见的作品算：数字生命入口卡也算 1 件，以后 posts 加一条就自动 +1 */
   const cardById = new Map();                        // id → 卡片元素；侧栏点击定位时直接查表，不再拼选择器
   function render(){
     const list = filtered(), shown = mainList(), q = searchEl.value.trim();
@@ -653,7 +699,7 @@
     const el = e.target.closest('.ritem');
     if(!el) return;
     focusCard(el.dataset.id);
-    /* 侧栏结果里的赛博生物：水母直接进「游戏世界」房间，而不是随便一间演示房 */
+    /* 侧栏结果里的数字生命：水母直接进「游戏世界」房间，而不是随便一间演示房 */
     if(el.dataset.id === 'cyber-creatures' && window.__aeroTownBridge){
       try{ window.__aeroTownBridge.enterGame(); return; }catch(_){}
     }
@@ -1666,14 +1712,14 @@
       {name:'示例房 · 一', frags:DEMO_FRAGS},
       {name:'示例房 · 二', frags:DEMO_FRAGS.slice().reverse()}
     ];
-    /* 赛博生物专属房：小镇里固定一间，点它打开赛博生物游戏；其它房照常进房间看内容 */
+    /* 数字生命专属房：小镇里固定一间，点它打开数字生命游戏；其它房照常进房间看内容 */
     if(posts.length){
-      const gh = homes.find(h => /赛博生物/.test(h.name));
+      const gh = homes.find(h => /数字生命/.test(h.name));
       if(gh) gh.game = true;
     } else if(homes[0]){
-      homes[0].name = '赛博生物'; homes[0].game = true;
+      homes[0].name = '数字生命'; homes[0].game = true;
     }
-    /* 赛博生物房的「设计手记」写真实致谢（其它纸片与其它房仍是占位内容）。
+    /* 数字生命房的「设计手记」写真实致谢（其它纸片与其它房仍是占位内容）。
        link 可选：有它时纸片末尾追加一个可点击的链接 */
     const gameHome = homes.find(h => h.game);
     if(gameHome){
@@ -1995,7 +2041,7 @@
       sprites = (h.frags.length ? h.frags : DEMO_FRAGS).slice(0,6).map((f,k) => ({
         x: 4.0 + k*0.95, y: 4.2 + (k%2)*1.1, title:f.t, body:f.x, link:f.link||null, kind:k%2, sx:-99, sy:-99, sw:0, sh:0
       }));
-      titleEl.textContent = gameWorld ? '游戏世界 · 赛博生物' : h.name;
+      titleEl.textContent = gameWorld ? '游戏世界 · 数字生命' : h.name;
       hud.textContent = '拖动转视角 · W/S 或滚轮前后走 · 点纸片查看';
       if(moveEl) moveEl.classList.add('on');
       backBtn.hidden = false;
@@ -2220,7 +2266,7 @@
       homes.forEach((h,i)=>{
         if(pxn<h.x || pxn>h.x+h.w) return;
         if(h.game){
-          /* 赛博生物专属房：点它打开游戏（水母同步走进游戏世界） */
+          /* 数字生命专属房：点它打开游戏（水母同步走进游戏世界） */
           try{ if(window.__openGameEmbed) window.__openGameEmbed(); }catch(_){}
         }else visit(i);
       });
@@ -2296,7 +2342,7 @@
      关闭/返回 → 水母回到街道。内嵌层 IIFE 通过 window.__aeroTownBridge 调用。 */
   window.__aeroTownBridge = {
     enterGame: function(){
-      /* 进游戏世界：走第一间房并打上标记，房间标题会显示"游戏世界 · 赛博生物" */
+      /* 进游戏世界：走第一间房并打上标记，房间标题会显示"游戏世界 · 数字生命" */
       if(typeof Town.visitGame === 'function') Town.visitGame();
       else Town.visit(0);
     },
@@ -2377,11 +2423,11 @@
     /* 水母 = 玩家：玩家进作品页面，水母走进小镇对应的房子（圆窗里能看到"玩家在哪"） */
     try{
       const bridge = window.__aeroTownBridge;
-      if(kind === 'game' && bridge && bridge.enterGame) bridge.enterGame();  /* 赛博生物：游戏世界房 */
+      if(kind === 'game' && bridge && bridge.enterGame) bridge.enterGame();  /* 数字生命：游戏世界房 */
       else if(bridge && bridge.visitById && kind && kind.id) bridge.visitById(kind.id);
     }catch(_){}
   }
-  /* 入口卡快捷调用（小镇房、旧接口）：默认打开赛博生物游戏 */
+  /* 入口卡快捷调用（小镇房、旧接口）：默认打开数字生命游戏 */
   function openGameEmbed(){ openEmbed('games/code-life.html', '数字生命 · 游戏', 'game'); }
   /* 后备：仅游戏页（code-life.html）用登记地址兜底预览里写死地址失效的情况；
      其它作品页未必有 canvas，不能据此判为加载失败乱换地址。 */
@@ -2407,7 +2453,7 @@
     try{ if(window.__aeroTownBridge) window.__aeroTownBridge.exitGame(); }catch(_){}
   }
   window.__closeEmbed = closeEmbed;                  // 供圆窗 ‹ 按钮联动收起
-  window.__openGameEmbed = openGameEmbed;            // 供小镇「赛博生物」房点击打开游戏
+  window.__openGameEmbed = openGameEmbed;            // 供小镇「数字生命」房点击打开游戏
   /* 点卡片任意位置：水母走进"游戏世界"房间（水母=玩家，玩家看向这张卡）
      —— 但只有点标题链接才真正打开游戏窗口。标题链接的事件会冒泡到这里，
      用 e.defaultPrevented 判断，避免同一点击重复触发进房。 */
