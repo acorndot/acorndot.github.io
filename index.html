@@ -19,7 +19,7 @@
   body{font-family:"Segoe UI","Microsoft YaHei",Arial,sans-serif;background:#bfeefc;color:#215a72;-webkit-font-smoothing:antialiased}
   .app{position:relative;width:100vw;height:100vh;overflow:hidden;isolation:isolate}
   .content.warping{filter:url(#rippleFx)}
-  canvas.layers{position:absolute;inset:0;width:100%;height:100%;display:block}
+  canvas.layers{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
   #bg{z-index:0}
   #sparkle{z-index:1;pointer-events:none}
   #ripple{z-index:9;pointer-events:none}
@@ -32,7 +32,7 @@
   .wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 
   .glass{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(226,247,255,.55));border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.95);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);overflow:hidden}
-  .glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.55) 49%,transparent 64%);background-size:220% 100%;animation:sheen 7s linear infinite}
+  .glass::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.55) 49%,transparent 64%);background-size:220% 100%;animation:sheen 7s linear infinite}
   @keyframes sheen{from{background-position:220% 0}to{background-position:-220% 0}}
   .glass:hover{box-shadow:0 14px 38px rgba(16,88,126,.24),inset 0 1px 0 rgba(255,255,255,.95)}
 
@@ -105,7 +105,7 @@
   .entry-card .tag{cursor:pointer}
   .entry-card .tag:not(.on):hover{background:rgba(160,220,245,.55);color:#0b7194}
   /* ---------- 子页面内嵌窗口：点作品入口在本页内打开，圆窗始终浮在最上层 ---------- */
-  .embed-layer{position:fixed;inset:0;z-index:1900000000;background:linear-gradient(180deg,#e8fbff,#bfeefc);display:none;flex-direction:column}
+  .embed-layer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1900000000;background:linear-gradient(180deg,#e8fbff,#bfeefc);display:none;flex-direction:column}
   .embed-layer.on{display:flex}
   .embed-bar{display:none;flex:0 0 46px;height:46px;align-items:center;gap:10px;padding:0 16px;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(214,244,255,.82));border-bottom:1px solid rgba(255,255,255,.95);box-shadow:0 3px 14px rgba(16,88,126,.14)}
   .embed-bar .eb-ic{font-size:18px}
@@ -113,7 +113,7 @@
   .embed-bar .eb-close{border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.85);color:#0b6384;border-radius:99px;padding:6px 14px;font-size:12px;cursor:pointer;transition:.2s;white-space:nowrap}
   .embed-bar .eb-close:hover{background:#1e8fb8;color:#fff}
   .embed-frame-wrap{position:relative;flex:1;min-height:0}
-  .embed-frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+  .embed-frame-wrap iframe{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border:0;background:#fff}
   .post-placeholder .pt span{font-weight:400;color:#7fa2b2;font-size:11px}
   .post-placeholder .tag{opacity:.65;cursor:default}
   .post-placeholder .tag:hover{background:rgba(160,220,245,.55);color:#0b7194}
@@ -228,13 +228,13 @@
   .town-btn{border:none;background:rgba(159,224,221,.14);color:#cdeee9;width:20px;height:20px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
   .town-btn:hover{background:#2c8585;color:#fff}
   .town-body{position:relative;flex:1;min-height:0;background:#124748}
-  #townCv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none}
+  #townCv{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none}
   .town-hud{position:absolute;left:8px;bottom:6px;font-size:10px;color:#0b6384;background:rgba(255,255,255,.72);border-radius:6px;padding:3px 7px;pointer-events:none;line-height:1.4}
   .town-move{position:absolute;right:8px;bottom:6px;display:none;flex-direction:column;gap:3px;z-index:2}
   .town-move.on{display:flex}
   .town-move button{width:26px;height:20px;border:1px solid rgba(30,143,184,.35);background:rgba(255,255,255,.82);color:#0b6384;border-radius:5px;font-size:11px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;touch-action:none}
   .town-move button:hover,.town-move button.hold{background:#1e8fb8;color:#fff}
-  .town-frag{position:absolute;inset:0;background:rgba(8,58,80,.42);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .22s}
+  .town-frag{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(8,58,80,.42);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .22s}
   .town-frag.on{opacity:1;pointer-events:auto}
   .town-frag .paper{background:#fffdf3;border-radius:5px;padding:12px 14px;max-width:100%;max-height:100%;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.22);border:1px solid #e6dcc0;transform:rotate(-.6deg)}
   .town-frag .paper h4{font-size:13px;color:#0d5a78;margin-bottom:6px}
@@ -245,8 +245,8 @@
   .town-reopen.on{display:block}
   .town-reopen:hover{background:#1e8fb8;color:#fff}
   /* 圆窗形态：画布铺满整个正圆，标题栏移到圆外右上，只留三个圆按钮 */
-  .town.round{width:280px;height:280px;border-radius:50%;background:#124748;border:1px solid rgba(159,224,221,.55);box-shadow:0 14px 40px rgba(6,52,60,.4),inset 0 0 0 4px rgba(10,48,50,.55),inset 0 0 0 6px rgba(159,224,221,.2);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
-  .town.round .town-bar{position:absolute;inset:0;width:auto;height:auto;display:block;padding:0;background:none;border:none;z-index:6;cursor:default;pointer-events:none}
+  .town.round{width:280px;height:280px;border-radius:50%;-webkit-border-radius:50%;background:#124748;border:1px solid rgba(159,224,221,.55);box-shadow:0 14px 40px rgba(6,52,60,.4),inset 0 0 0 4px rgba(10,48,50,.55),inset 0 0 0 6px rgba(159,224,221,.2);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
+  .town.round .town-bar{position:absolute;top:0;right:0;bottom:0;left:0;width:auto;height:auto;display:block;padding:0;background:none;border:none;z-index:6;cursor:default;pointer-events:none}
   .town.round.dragging .town-bar{cursor:grab}
   .town.round .town-dot,.town.round .town-title{display:none}
   /* 三个按钮沿圆周排列：返回(顶偏左) → 切形状(右上) → 关闭(右侧)，顺序不变 */
@@ -256,7 +256,7 @@
   .town.round #townClose{left:267px;top:37px}
   .town.round .town-btn:hover{background:#9fe0dd;color:#0a3233}
   .town.round .town-min{display:none}
-  .town.round .town-body{position:absolute;inset:0;width:100%;height:100%;background:#124748;border-radius:50%;overflow:hidden;cursor:grab}
+  .town.round .town-body{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background:#124748;border-radius:50%;-webkit-border-radius:50%;overflow:hidden;cursor:grab}
   .town.round.dragging .town-body{cursor:grabbing}
   .town.round #townCv{width:100%;height:100%;object-fit:fill}
   .town.round .town-hud{display:none}
