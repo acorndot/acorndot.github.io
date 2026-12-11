@@ -346,7 +346,9 @@
           <div class="stat"><b id="n1">0</b><span>Games · 游戏</span></div>
           <div class="stat"><b id="n2">0</b><span>Repositories · 项目</span></div>
           <div class="stat"><b id="n3">0</b><span>Tags · 标签</span></div>
+          <div class="stat"><b id="busuanzi_value_site_uv">…</b><span>Visitors · 访客</span></div>
         </div>
+        <p style="margin:8px 0 0;font-size:11px;opacity:.62">访客数由 <a href="https://bruce-sha.github.io/" target="_blank" rel="noopener" style="color:inherit">不蒜子</a> 提供，感谢作者免费维护这么多年。</p>
       </section>
 
       <section class="glass">
@@ -2523,6 +2525,14 @@
 try{
   if(/^https?:$|^file:$/.test(location.protocol)) localStorage.setItem('aeroHomeFinal', location.href);
 }catch(_){}
+</script>
+<!-- 访问统计：不蒜子（免注册、无 Cookie）。按域名计数，访客数显示在「数字」卡 -->
+<script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script>
+setTimeout(function(){
+  var el=document.getElementById('busuanzi_value_site_uv');
+  if(el && el.textContent==='…') el.textContent='—';
+},4000);
 </script>
 </body>
 </html>
