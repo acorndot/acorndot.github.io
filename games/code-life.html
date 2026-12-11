@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="赛博生物：用几行公式生成上万粒子的数字生命。共 20 种：迭代星云、丝带、莲鱼、羽须、飘羽、舞鱼、双生、带鱼、棘龙、简单参数造物、自定义公式等，可调系数、换种子、切换皮肤。">
+<link rel="icon" href="data:,">
+<title>Yuruyurau 赛博生物 · 公式数字生命</title>
+<style>
+  :root{
+    --bg:#050608; --panel:rgba(12,14,20,.84); --line:rgba(180,220,255,.18);
+    --fg:#d8e6ee; --dim:#7d8c99; --accent:#7fdcff; --accent2:#ff9fd2;
+    --inputBg:rgba(0,0,0,.25); --chipOn:rgba(127,220,255,.14); --gold:#ffcf8a; --toolBg:rgba(255,255,255,.04);
+    --ok:#6fbd6f; --bad:#ff8a8a;
+  }
+  body[data-skin=light]{
+    --bg:#f4f6f8; --panel:rgba(255,255,255,.90); --line:rgba(24,36,56,.18);
+    --fg:#1a2634; --dim:#5b6a7b; --accent:#0f6396; --accent2:#a23766;
+    --inputBg:rgba(255,255,255,.94); --chipOn:rgba(15,99,150,.10); --gold:#9a6200; --toolBg:rgba(15,99,150,.05);
+    --ok:#137333; --bad:#b3261e;
+  }
+  body[data-skin=light] .formula{box-shadow:0 6px 26px rgba(30,45,70,.14)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  canvas{position:fixed;inset:0;display:block}
+  .hud{position:fixed;top:18px;left:22px;z-index:5;color:var(--fg);pointer-events:none;user-select:none}
+  .hud h1{font-size:17px;font-weight:600;letter-spacing:.14em;color:var(--accent);text-shadow:0 0 12px rgba(127,220,255,.45)}
+  .hud .sub{font-size:11px;color:var(--dim);margin-top:5px;letter-spacing:.08em}
+  .hud .stats{font-size:11px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
+  .hud .stats b{color:var(--fg);font-weight:500}
+  .formula{position:fixed;right:20px;bottom:20px;z-index:5;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:14px 16px;width:310px;
+    backdrop-filter:blur(8px);box-shadow:0 6px 30px rgba(0,0,0,.5);user-select:none}
+  .formula h3{font-size:11px;color:var(--accent);letter-spacing:.16em;margin-bottom:8px;font-weight:600}
+  .formula code{display:block;font-family:Consolas,Monaco,monospace;font-size:10px;color:var(--fg);
+    line-height:1.7;white-space:pre-wrap;word-break:break-all}
+  .formula .note{font-size:10px;color:var(--dim);margin-top:8px;line-height:1.6}
+  .formula .note a{color:var(--accent);text-decoration:none}
+  .formula .genes{font-family:Consolas,Monaco,monospace;font-size:9.5px;color:var(--gold);
+    margin-top:8px;padding-top:7px;border-top:1px solid var(--line);line-height:1.5;word-break:break-all}
+  .hud .seedline{font-size:11px;color:var(--gold);margin-top:4px;font-variant-numeric:tabular-nums}
+  .panel{position:fixed;left:22px;bottom:20px;z-index:5;display:flex;flex-direction:column;gap:9px;max-width:340px}
+  .row{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--panel);border:1px solid var(--line);color:var(--fg);font-size:11px;
+    padding:6px 11px;border-radius:999px;cursor:pointer;letter-spacing:.04em;transition:.15s;backdrop-filter:blur(6px)}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .chip.on{background:var(--chipOn);border-color:var(--accent);color:var(--accent)}
+  .chip.fold-btn{font-size:10px;padding:4px 9px;opacity:.85}
+  /* 右上角两个按钮放进同一个 flex 容器：原来各自 position:fixed + 写死 right，
+     手机上「返回首页」变窄后会和「收起面板」重叠约 19px */
+  .topbar{position:fixed;right:20px;top:18px;z-index:6;display:flex;align-items:center;gap:8px}
+  .home-btn{text-decoration:none;pointer-events:auto;
+    background:var(--panel);border:1px solid var(--line);color:var(--fg);font-size:11px;
+    padding:7px 13px;border-radius:999px;letter-spacing:.04em;transition:.15s;backdrop-filter:blur(6px);white-space:nowrap}
+  .home-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .fold-all-btn{pointer-events:auto;cursor:pointer;white-space:nowrap;
+    background:var(--panel);border:1px solid var(--line);color:var(--fg);font-size:11px;
+    padding:7px 13px;border-radius:999px;letter-spacing:.04em;transition:.15s;backdrop-filter:blur(6px);
+    font-family:inherit}
+  .fold-all-btn:hover{border-color:var(--accent);color:var(--accent)}
+  body.ui-folded .hud,body.ui-folded .panel,body.ui-folded .formula{display:none}
+  /* 单卡片收起：只藏左侧滑杆卡片 .sliders，红框内的物种/皮肤按钮行保留；原位置留一个展开 chip */
+  body.panel-folded .panel .sliders{display:none}
+  #openPanelRow{display:none}
+  body.panel-folded #openPanelRow{display:flex}
+  body.ui-folded #openPanelRow{display:none}
+  @media (max-width:760px){ .topbar{right:14px;top:14px;gap:6px} .home-btn,.fold-all-btn{font-size:10px;padding:6px 10px} }
+  .home-hint{position:fixed;right:20px;top:58px;z-index:6;max-width:280px;display:none;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;
+    font-size:11px;line-height:1.6;color:var(--fg);backdrop-filter:blur(6px)}
+  .chip.resume-btn{border-color:var(--accent);color:var(--accent);font-weight:600}
+  .sliders{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;
+    backdrop-filter:blur(6px);display:flex;flex-direction:column;gap:8px}
+  .sl{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim)}
+  .sl label{width:64px}
+  .sl input[type=range]{flex:1;accent-color:var(--accent);height:3px}
+  .sl .val{width:52px;text-align:right;color:var(--fg);font-variant-numeric:tabular-nums;font-size:10.5px}
+  .hint{font-size:10px;color:var(--dim);line-height:1.6;padding-left:4px}
+  /* 配色卡片（取代原来的「主题」按钮排）：标题行 + 收起/展开 + HSB 滑杆 */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 13px;
+    backdrop-filter:blur(6px);display:flex;flex-direction:column;gap:7px}
+  .card-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-title{font-size:11px;letter-spacing:.06em;color:var(--fg)}
+  .card-bd{display:flex;flex-direction:column;gap:7px}
+  body.color-folded #colorBody{display:none}
+  /* 色相条做成彩虹渐变，和 PS 的色相条一致 */
+  #sCHue{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;outline:none;
+    background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+  #sCHue::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;
+    background:#fff;border:1px solid #000;cursor:pointer}
+  #sCHue::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:1px solid #000;cursor:pointer}
+  .mobile-only{display:none}
+  @media (max-width:760px){
+    .formula{display:none} .panel{max-width:72vw}
+    .mobile-only{display:flex}
+    body.show-formula:not(.ui-folded) .formula{display:block;left:10px;right:10px;bottom:10px;width:auto;max-height:44vh;overflow:auto;z-index:7}
+  }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="赛博生物粒子动画画面"></canvas>
+
+<div class="topbar">
+  <button class="fold-all-btn" id="btnFoldAll" title="收起或展开左侧全部面板（手机上更清爽）">◀ 收起面板</button>
+  <a class="home-btn" id="btnHome" href="../index.html" target="_top" title="返回小镇主页">🏠 返回首页</a>
+</div>
+<div class="home-hint" id="homeHint"></div>
+
+<div class="hud">
+  <h1>CYBER CREATURES</h1>
+  <div class="sub">公式里的生命 · @yuruyurau 原始变体</div>
+  <div class="stats">粒子 <b id="stN">—</b> · FPS <b id="stF">—</b> · 点 <b id="stT">—</b></div>
+  <div class="seedline">种子 #<span id="stS">—</span> · 每次刷新都是新生命</div>
+</div>
+
+<div class="formula">
+  <div class="row mobile-only" style="justify-content:flex-end;margin-bottom:6px"><button class="chip fold-btn" id="btnFormulaClose">✕ 收起公式</button></div>
+  <h3 id="fTitle">长须水母 · 彩虹须</h3>
+  <code id="fCode"></code>
+  <div class="genes" id="fGenes"></div>
+  <div class="note">一个序列 i 生成所有粒子；每个点由公式直接算出位置。点水面让它游过去。致敬
+    <a href="https://x.com/yuruyurau" target="_blank" rel="noopener">@yuruyurau</a>。</div>
+</div>
+
+<div class="panel">
+  <div class="row fold-row" id="creatures"></div>
+  <div class="row" id="creatorBtns"></div>
+  <div class="card" id="colorCard">
+    <div class="card-hd">
+      <span class="card-title">🎨 配色</span>
+      <button class="chip fold-btn" id="btnColorFold">【收起】</button>
+    </div>
+    <div class="card-bd" id="colorBody">
+      <div class="row"><button class="chip" id="btnRainbow">🌈 彩虹：关</button><button class="chip" id="btnColorReset">↺ 复位配色</button></div>
+      <div class="sl"><label for="sCHue">色相 H</label><input id="sCHue" type="range" min="0" max="360" value="0"><span class="val" id="vCHue">0°</span></div>
+      <div class="sl"><label for="sCSat">饱和度 S</label><input id="sCSat" type="range" min="0" max="100" value="0"><span class="val" id="vCSat">0</span></div>
+      <div class="sl"><label for="sCBri">亮度 B</label><input id="sCBri" type="range" min="0" max="100" value="100"><span class="val" id="vCBri">100</span></div>
+    </div>
+  </div>
+  <div class="row fold-row" id="controls"><button class="chip" id="btnSkin">☀ 皮肤：白</button><button class="chip on" id="btnStars">✨ 星光：开</button><button class="chip" id="btnStarCfg">⚙ 星光参数</button></div>
+  <div class="row mobile-only"><button class="chip" id="btnFormula">📐 显示公式与当前基因</button></div>
+  <div class="sliders">
+    <div id="creatorZone" style="display:none;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px">
+      <div class="row" id="uvPresets"><button class="chip" data-preset="flower">🌸 花</button><button class="chip" data-preset="fish">🐟 鱼</button></div>
+      <div id="formulaTools" style="display:none;flex-direction:column;gap:5px;background:var(--toolBg);padding:7px;border-radius:8px">
+        <div class="row" id="fxPresets"><button class="chip" data-fx="jelly">🪼 长须水母</button><button class="chip" data-fx="nebula">🌌 迭代星云</button><button class="chip" data-fx="butterfly">🦋 蝴蝶</button><button class="chip" data-fx="rose">🌹 玫瑰</button><button class="chip" data-fx="spiral">🌀 螺旋</button><button class="chip" data-fx="wave">〰 波浪</button><button class="chip" data-fx="heart">❤ 心形</button></div>
+        <label style="font-size:11px;opacity:.75">辅助变量（每行「名字 = 表达式」，可引用上面的名字；# 开头是注释）</label>
+        <textarea id="fxAux" spellcheck="false" rows="5" style="width:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,monospace;padding:6px 7px;border-radius:6px;border:1px solid var(--line);background:var(--inputBg);color:var(--fg);resize:vertical"></textarea>
+        <label style="font-size:11px;opacity:.75">x = f(u,v,t)</label>
+        <input id="fxInput" type="text" spellcheck="false" style="width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;padding:5px 7px;border-radius:6px;border:1px solid var(--line);background:var(--inputBg);color:var(--fg)">
+        <label style="font-size:11px;opacity:.75">y = f(u,v,t)</label>
+        <input id="fyInput" type="text" spellcheck="false" style="width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;padding:5px 7px;border-radius:6px;border:1px solid var(--line);background:var(--inputBg);color:var(--fg)">
+        <div class="row"><button class="chip on" id="btnFxApply">✓ 应用公式</button><button class="chip" id="btnFxCopy">📋 复制种子公式</button></div>
+        <div class="hint" id="fxMsg" style="min-height:14px">变量 u(0→1) v(−1→1) t(时间) n(序号) px/py(上一点的状态，用到即变成反馈公式；辅助变量里定义 sx/sy 可自定义状态) PI E · 函数 sin/cos/sqrt/pow/min/max/sdiv… · 安全解析，不用 eval · 应用前会试算，太复杂的公式会被拒绝（保留上一版）</div>
+      </div>
+      <div class="hint" id="creatorHint">万能生物：点预设起步，再用「⚙ 公式数字」调 20 个系数自由造物。</div>
+    </div>
+    <div id="starZone" style="display:none;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px">
+      <div class="sl"><label for="sSDen">密度</label><input id="sSDen" type="range" min="20" max="4000" step="20" value="2000"><span class="val" id="vSDen">2000</span></div>
+      <div class="sl"><label for="sSSize">大小</label><input id="sSSize" type="range" min="10" max="300" value="100"><span class="val" id="vSSize">1.00</span></div>
+      <div class="sl"><label for="sSBright">亮度</label><input id="sSBright" type="range" min="20" max="200" value="100"><span class="val" id="vSBright">1.00</span></div>
+      <div class="sl"><label for="sSSpd">闪烁速度</label><input id="sSSpd" type="range" min="10" max="400" value="100"><span class="val" id="vSSpd">1.00</span></div>
+      <div class="sl"><label for="sSFreq">频率</label><input id="sSFreq" type="range" min="20" max="400" value="100"><span class="val" id="vSFreq">1.00</span></div>
+      <div class="sl"><label for="sSHue">色相</label><input id="sSHue" type="range" min="0" max="360" value="200"><span class="val" id="vSHue">200°</span></div>
+      <div class="row"><button class="chip" id="btnSRainbow">🌈 七彩：关</button></div>
+    </div>
+    <div class="sl"><label for="sNum">数量</label><input id="sNum" type="range" min="30" max="100" value="100"><span class="val" id="vNum">100%</span></div>
+    <div class="sl"><label for="sDot">粒子大小</label><input id="sDot" type="range" min="30" max="250" value="30"><span class="val" id="vDot">0.30×</span></div>
+    <div class="sl" id="fRow"><label for="sF">f k振幅</label><input id="sF" type="range" min="10" max="900" value="300"><span class="val" id="vF">3.00</span></div>
+    <div class="sl"><label for="sScl">尺度</label><input id="sScl" type="range" min="50" max="250" value="140"><span class="val" id="vScl">1.40</span></div>
+    <div class="sl"><label for="sSpd">速度</label><input id="sSpd" type="range" min="3" max="300" value="150"><span class="val" id="vSpd">1.50×</span></div>
+    <div class="row"><button class="chip" id="btnParams">⚙ 公式数字</button><button class="chip" id="btnResetP">↺ 复位参数</button></div>
+    <div id="paramZone" style="display:none;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px;max-height:210px;overflow-y:auto"></div>
+    <div class="row"><button class="chip" id="btnSeed">🎲 换一个生命（R）</button><button class="chip" id="btnCopy">🔗 复制这个生命的链接</button><button class="chip resume-btn" id="btnResume" style="display:none">▶ 继续运行</button></div>
+    <div class="hint" id="pauseMsg" style="display:none;color:var(--bad)"></div>
+    <div class="hint" id="panelHint">点「⚙ 公式数字」调任意系数（含原版 120/156、testfish 的全部数字）· 拖动即时生效 · 换种子/换物种自动复位 · ?kind=0..19 可直接打开</div>
+    <div class="row"><button class="chip" id="btnFoldPanel" title="只收起这张滑杆卡片，上面的物种/皮肤按钮保留">◀ 收起这张卡片</button></div>
+  </div>
+  <div class="row" id="openPanelRow"><button class="chip" id="btnOpenPanel" title="展开滑杆卡片：数量 / 粒子大小 / f / 尺度 / 速度 / 公式数字">▶ 点开这里调整生物数据</button></div>
+</div>
+
+<script>
+/* ================= 赛博生物 · yuruyurau 公式原版移植 =================
+   公式参考 @yuruyurau（x.com/yuruyurau）公开的推文代码，页面内已注明出处。
+   和 Cyber-Jellyfish 仓库的区别：这里用一维序列 i（x=i%200, y=i/43），
+   且纵向乘 (q+9d) 而非 (q+2d)——这正是 S 形游动的来源。 */
+
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+/* DPR 每次 resize 重新取：原来只在加载时取一次，跨屏/改缩放后画布会糊 */
+function fit(){ DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+fit();
+addEventListener('resize',()=>{ fit(); if(GENE) recalcFit(); });   /* 尺寸变了，适配比例跟着重算；不调 touchState()，否则粒子会瞬移而不是平滑跟过去 */
+
+/* ---- 物种图鉴：kind=0..19（前 4 种 yuruyurau 原公式，其后 5 种新增，9 万能生物，10 自定义公式，11 迭代星云，12 丝带，13 旋臂，14 羽须，15 飘羽，16 芦羽，17 双生，18 骨刺，19 棘龙） ---- */
+const CREATURES=[
+ {name:'🪼 水母', title:'水母 · 核心公式', n:10000, speed:3*Math.PI,
+  code:'i = 10000…1; x = i%200; y = i/43\nk = 5cos(x/14)cos(y/30)\ne = y/8 − 13\nd = (k²+e²)/59 + 4\nq = 60 − 3sin(atan2(e,k)·e)\n    + k(3 + 4/d·sin(d²−2t))\nc = d/2 + e/99 − t/18\npx = q·sin(c)\npy = (q+9d)·cos(c)'},
+ {name:'🌊 水母 ②', title:'水母 ② · 另一套公式', n:40000, speed:Math.PI,
+  code:'i = 40000…1; x = i%200; y = i/200\nk = x/8 − 12.5; e = y/8 − 12.5\no = (k²+e²)/169\nd = 0.5 + 5cos(o)\nintensity = [d·sin(k)·sin(4t+e)]²\npx = x + d·k·sin(2d+o+t)\n       + e·cos(e+t)\npy = 135o − y/4\n       − 6d·cos(3d+9o+t)'},
+ {name:'🐙 章鱼', title:'章鱼 · 核心公式', n:40000, speed:Math.PI,
+  code:'i = 40000…1; x = i%200; y = i/400\nk = x/8 − 12.5\nd = cos(k/2) + sin(y/3) − 0.5\nq = x/4 + 60\n    + d·k(1 + cos(4d−2t+y/14))\nc = yd/169 − t/8 + d/9\npx = 0.7q·cos(c)\n     + 60sin(3t/32 + c/4)\npy = 0.7(q+59)·sin(c)'},
+ {name:'🌿 巨藻', title:'巨藻 · 彩虹须（旧变体）', n:12000, speed:0.62, rainbow:true,
+  code:'x = i%200; y = i/200\nk = (4 + 3sin(2y−t))·cos(x/29)\ne = y/8 − 13\nd = √(k²+e²)\nq = 3sin(k) + 0.31k\n    + sin(y/25)k(9+4sin(9e−5d+2t))\nc = 4d − t\nu = 2q + 120cos(c)\nv = 2qsin(c) − 156d\n→ 粒子按 u,v 上色（彩虹）'},
+ {name:'🌈 长须水母', title:'长须水母 · 截图原公式（逐字还原）', n:40000, speed:0.62, rainbow:true,
+  code:'x = i%200; y = i/200\nk = (4 + 3sin(2y−t))·cos(x/29)\ne = y/8 − 13\nd = √(k² + e²)\nq = 3sin(2k) + 0.3f/k\n    + sin(y/25)k(9+4sin(9e − 3d + 2t))\nc = d − t\nu = 2q + 120cos(c)\nv = 2qsin(c) + 156d\n→ 系数 120/156 与 c=d−t 严格照抄截图\n→ f 未在原图标注，固定为种子值 1–9；f 滑杆改调 k 的振幅（kAmp4，式中那个 3）'},
+ /* ===== 新增：深海奇异生物图鉴（原 5 种保持不动） ===== */
+ {name:'🦋 蝴蝶曲线', title:'蝴蝶曲线 · Temple H. Fay', n:40000, speed:0.25, rainbow:true,
+  code:'t = 24π·i/N（沿曲线走完一圈）\nr = e^cos(t) − 2cos(4t)\n    + sin⁵(t/12)\nx = r·sin(t)\ny = −r·cos(t)\n→ 加基因微扰：频率/幂次/缩放\n→ 色相随 t 渐变'},
+ {name:'🌸 放射虫·曼陀罗', title:'放射虫 · Haeckel 曼陀罗', n:40000, speed:0.32, rainbow:true,
+  code:'θ = 2π·(i%Nθ)/Nθ ; s = i/N\n骨针 = |sin(Kθ/2)|^p\nr = R·(1 + a·cos(Kθ) + b·cos(Lθ−t))\n    + 骨针·spike + s·shell\nx = r·cos(θ); y = r·sin(θ)\n→ 对称阶数 K/L 由基因决定'},
+ {name:'🐍 鳗鱼', title:'鳗鱼 · 正弦波游动 + 侧线 + 背腹鳍', n:60000, speed:0.55, rainbow:false,
+  code:'u = i/Nu（沿身体 0→1，Nu=300）\nv = (i%Nv)/Nv·2−1（横向 −1→1，Nv=200）\ncenter = (u−0.5)·L\nwave = A·sin(2π·W·u − 3t)·u^1.3\n宽 = T·sin(πu)^0.6 · 包络\n鳍 = |v|>0.8 处沿法线外伸 · sin(πu·F − t) 波纹\n侧线 = v≈0 提亮成一条细线\nx = center + (v·宽 ± 鳍)·法线x\ny = wave + (v·宽 ± 鳍)·法线y\n→ 6 万粒子 · 头尖尾细 · 背腹鳍随波起伏'},
+ {name:'🐟 迷幻鱼·脊柱', title:'迷幻鱼 · 脊柱结构（Processing 原版）', n:10000, speed:Math.PI/240*60, rainbow:false,
+  code:'i = 10000…1; x = i; y = i/235\nt += PI/240\nk = (4 + 3sin(2y − t))·cos(x/29)\ne = y/8 − 13\nd = √(k² + e²)\nq = 3sin(2k) + 0.3/k\n    + sin(y/25)k(9 + 4sin(9e − 3d + 2t))\nc = d − t\nu = q + 30cos(c) + 200\nv = qsin(c) + 39d − 220\n→ 原版 stroke(255,96) 半透明白点'},
+ /* ===== 创造模式：玩家自由造物 ===== */
+ {name:'🧬 简单参数造物', title:'简单参数造物 · 纯参数自由创造', n:40000, speed:0.5, rainbow:true,
+  code:'共享谐波 h(θ)=a1·sin(k1θ+p1+t·s1)+…\n形态 uvForm 切换 4 种骨架：\n 0 花环: r=R(1+h)+骨针, θ=2πu\n 1 流线鱼: x=(u−0.5)·3.4R, y=v·包络+h\n 2 双叶蝶: 李萨如 x/y 交叉频率\n 3 水母: u<0.55 伞盖半圆, 其余垂触须\n→ 预设「花/鱼」用不同形态\n→ 「公式数字」形态滑杆 0..3 随时切'},
+ {name:'∑ 自定义公式', title:'自定义公式 · 你自己写 X/Y 造物', n:40000, speed:0.5, rainbow:true,
+  code:'x = fx(u,v,t) ; y = fy(u,v,t)\nu = 粒子行 0→1 ; v = 横向 −1→1 ; t = 时间 ; n = 粒子序号\n变量: u v t n px py PI E\n函数: sin cos tan asin acos atan sinh cosh tanh\n      abs sqrt exp log pow min max floor ceil\n      round sign hypot atan2 sdiv\n→ 用了 px / py（上一个点传下来的状态）就是「反馈公式」：\n  必须正序求值，状态跨帧保留（4 万点串成一条链）\n→ 默认状态 = 这一点算出的 x/y；辅助变量里定义 sx / sy 可另设状态\n→ 形态完全由你写的公式决定\n→ 自研安全解析器，不用 eval'},
+ /* ===== 新增：顺序反馈迭代 · 星云（@yuruyurau 推特原公式） ===== */
+ {name:'🌌 迭代星云', title:'迭代星云 · 40000 点反馈链', n:40000, speed:1, rainbow:true,
+  code:'全局 x=0, y=0, t=0；每帧 t+=0.1\n对 i=0..199, j=0..199（共 4 万点）：\n  r = 2π/200\n  u = sin(i+y) + sin(r·i+x)\n  v = cos(i+y) + cos(r·i+x)\n  x = u + t ; y = v      ← 状态传给下一点\n  fill(i, j, 99)\n  画点 (u·100, v·100)\n→ 上一步的 x,y 是下一步的输入\n→ 色相随行 i、饱和度随列 j'},
+ /* ===== 新增：丝带（@yuruyurau 10/17 原公式，逐字还原） ===== */
+ {name:'🎀 丝带', title:'丝带 · 环径 + d² 甩动（@yuruyurau 10/17 原公式）', n:20000, speed:Math.PI/90*60, rainbow:true,
+  code:'i = 20000…1 ; y = i/898\nk = ((y>9 ? 4 : 8−y) + sin y)·cos(i/7)\ne = y/5 − 9\nd = √(k² + e²) − 4\nc = d/2 − t/4\nX = (89 + 2k²)·sin(c)\nY = 79cos(c) + d²·sin(3t − 2d)\n    + 6sin(3k) + (y/19)·k·e·(1 − sin(3e − 2d))\n→ 原式：400×400 画布、t 每帧 +π/90、stroke(255,46) 半透明白点\n→ 默认数字逐字等于原式；原式的 +200 居中偏移交给自动居中处理\n→ 换种子不改这些数字（与迷幻鱼、迭代星云同一做法）'},
+ /* ===== 新增：旋臂（@yuruyurau 10/14 原公式，逐字还原） ===== */
+ {name:'🌀 莲鱼', title:'莲鱼 · 半径 q 脉动 + 螺旋角 c（@yuruyurau 10/14 原公式）', n:20000, speed:Math.PI/480*60, rainbow:true,
+  code:'i = 20000…1 ; y = i/885\nk = (5 + 4sin(y+4))·cos(i/7)\ne = y/5 − 8\nd = √(k²+e²) − sin(2t − k²/9)\nq = 3sin(2k) + 19sin(3t − d)\n    + (k·y/12)·(5 + sin(6e − 5d)) + 90\nc = d/2 − t\nX = q·sin(c)\nY = q·cos(c) + 9d\n→ 原式：400×400 画布、t 每帧 +π/480（很慢）、stroke(255,46) 半透明白点\n→ 默认数字逐字等于原式；原式的 +200 / +150 偏移交给自动居中处理\n→ 换种子不改这些数字（与迷幻鱼、迭代星云同一做法）'},
+ /* ===== 新增：羽须（@yuruyurau 推文原公式，逐字还原） ===== */
+ {name:'🪶 羽须', title:'羽须 · 脊柱 q + 6d 横摆（@yuruyurau 原公式）', n:20000, speed:Math.PI/240*60, rainbow:true,
+  code:'i = 20000…1 ; y = i/885\nk = (5 + 3sin(y+4))·cos(i/7)\ne = y/5 − 9\nd = √(k²+e²) − 2.8 + sin(t − k²/9)\nq = 3sin(2k) + (k·y/25)·(2.5d + 2sin(6e − 5d + 3t))\nc = d − t\nX = q + 6d·cos(c)\nY = q·sin(c) + 39d\n→ 原式：400×400 画布、t 每帧 +π/240、stroke(255,46) 半透明白点\n→ 默认数字逐字等于原式；原式的 +200 居中偏移交给自动居中处理\n→ 换种子不改这些数字（与迷幻鱼、迭代星云同一做法）'},
+ /* ===== 新增：飘羽（@yuruyurau 10/4 原公式，逐字还原） ===== */
+ {name:'🕊 飘羽', title:'飘羽 · 脊柱 q + 30cos 横摆（@yuruyurau 10/4 原公式）', n:20000, speed:Math.PI/480*60, rainbow:true,
+  code:'i = 20000…1 ; y = i/885\nk = (5 + 3sin(y+4))·cos(i/7)\ne = y/5 − 9\nd = √(k²+e²) − 2.8 + sin(3t − k²/8)\nq = 3sin(2k) + (k·y/25)·(9 + 2sin(6e − 5d + 6t))\nc = d − t\nX = q + 30cos(c)\nY = q·sin(c) + 39d\n→ 原式：400×400 画布、t 每帧 +π/480（很慢）、stroke(255,46) 半透明白点\n→ 默认数字逐字等于原式；原式的 +200 居中偏移交给自动居中处理\n→ 换种子不改这些数字（与迷幻鱼、迭代星云同一做法）'},
+ /* ===== 新增：芦羽（@yuruyurau 推文原公式，逐字还原） ===== */
+ {name:'🌾 舞鱼', title:'舞鱼 · 脊柱 q + 30cos 横摆 · d 不含时间项（@yuruyurau 原公式）', n:20000, speed:Math.PI/120*60, rainbow:true,
+  code:'i = 20000…1 ; y = i/885\nk = (6 + 3sin(y+4))·cos(i/7)\ne = y/5 − 13\nd = √(k²+e²) − 6.6\nq = 3sin(2k) + (k·y/25)·(9 + 2sin(6e − 5d + 2t))\nc = d − t\nX = q + 30cos(c)\nY = q·sin(c) + 39d\n→ 原式：400×400 画布、t 每帧 +π/120（比飘羽快 4 倍）、stroke(255,96) 更亮的半透明白点\n→ 默认数字逐字等于原式；原式的 +200 居中偏移交给自动居中处理\n→ 换种子不改这些数字（与迷幻鱼、迭代星云同一做法）'},
+ /* ===== 新增：双生（@yuruyurau 推文原公式，逐字还原） ===== */
+ {name:'🍃 双生', title:'双生 · 奇偶 i 分成两族（@yuruyurau 原公式）', n:20000, speed:Math.PI/60*60, rainbow:true,
+  code:'i = 20000…1 ; y = i/638\nk = (4 + cos y)·sin(i/7) + 1e-4\ne = y/6 − 9\nd = √(k²+e²) − 3\nq = 99 + 3sin(3k) − d²·sin(t − d)\n    + (y/13)·k·(e + sin(d² − 3t))\nc = d/3 − t/4 + (i%2)·9 + k²/59\nX = q·sin(c)\nY = q·cos(c)\n→ 奇数 i 与偶数 i 的 c 差 9 弧度 → 整只生物分成两族（两片翼）\n→ 原式：400×400 画布、t 每帧 +π/60、stroke(255,96) 更亮的半透明白点\n→ 默认数字逐字等于原式；原式的 +200 居中偏移交给自动居中处理\n→ 换种子不改这些数字（与迷幻鱼、迭代星云同一做法）'},
+ /* ===== 新增：骨刺（@yuruyurau 8/23 原公式，逐字还原） ===== */
+ {name:'🐠 带鱼', title:'带鱼 · 79+k²+4d 半径 + 7/d 倒刺（@yuruyurau 8/23 原公式）', n:10000, speed:Math.PI/240*60, rainbow:true,
+  code:'i = 10000…1 ; y = i/254\nk = 5cos(9y) ; e = y − 35\nd = √(k² + e²) / 2.5\nc = d/3 − t\nX = (79 + k² + 4d)·sin(c)\nY = 89sin(c/2) + 7/d·sin(2k)\n    + (y/44)·k·e + 3d·sin(9t − 2d + sin(t)/0.6³)\n→ 7/d 在 d→0 时会炸出长刺：原式靠 400×400 画布裁掉，这里等价裁剪\n→ 原式：400×400 画布、t 每帧 +π/240、stroke(255,66) 半透明白点\n→ 默认数字逐字等于原式；原式的 +200 居中偏移交给自动居中处理\n→ 换种子不改这些数字（与迷幻鱼、迭代星云同一做法）'},
+ /* ===== 新增：棘龙（@yuruyurau 推文原公式，逐字还原） ===== */
+ {name:'🐉 棘龙', title:'棘龙 · 79+k² 半径 + 分段分母 y/(y<6?7:99sin(e/2)+1)（@yuruyurau 推文原公式）', n:10000, speed:Math.PI/240*60, rainbow:true,
+  code:'i = 10000…1 ; y = i/254\nk = 5cos(9y) ; e = y/2 − 15\nd = √(k² + e²)/3 + sin⁴(t)\nc = d/2 − t\nX = (79 + k²)·sin(c)\nY = 89sin(c/2) + 7/d·sin(2k)\n    + y/(y<6 ? 7 : 99sin(e/2)+1)·k·e\n    + d³/6·sin(9t − 2d)\n→ 分母 99sin(e/2)+1 会过零：原式靠 400×400 画布裁掉飞出去的点，这里等价裁剪\n→ 原式：400×400 画布、t 每帧 +π/240、stroke(255,66) 半透明白点\n→ 默认数字逐字等于原式；原式的 +200 居中偏移交给自动居中处理\n→ 换种子不改这些数字（与迷幻鱼、迭代星云同一做法）'}
+];
+/* 配色：取代原来的 4 套「主题」。参考 PS 的 HSB 三个滑杆 + 一个彩虹开关。
+   默认 = 纯白（S=0、B=100）、彩虹关，所以所有物种一打开都是白色。
+   rainbow=null 仍保留「跟随物种默认」的语义，但默认值已改成 false（不再跟随）。 */
+const COLOR={hue:0, sat:0, bri:100, rainbow:false};
+const COLOR_DEFAULT={hue:0, sat:0, bri:100, rainbow:false};
+function rainbowOn(){ return COLOR.rainbow===null ? !!CREATURES[kind].rainbow : !!COLOR.rainbow; }
+/* HSB（色相 0..1、饱和度 0..1、亮度 0..1）→ [r,g,b] 0..255 */
+function hsv2rgb(h,s,v){
+  h=((h%1)+1)%1;
+  const i=Math.floor(h*6), f=h*6-i, p=v*(1-s), q=v*(1-f*s), u=v*(1-(1-f)*s);
+  let r,g,b;
+  switch(i%6){ case 0:r=v;g=u;b=p;break; case 1:r=q;g=v;b=p;break; case 2:r=p;g=v;b=u;break;
+    case 3:r=p;g=q;b=v;break; case 4:r=u;g=p;b=v;break; default:r=v;g=p;b=q; }
+  return [(r*255)|0,(g*255)|0,(b*255)|0];
+}
+let skin='dark'; /* dark | light —— 独立于画布主题的界面皮肤 */
+let kind=4, SCL=1.4, SPD=1.5, DOT=0.3, t=0, last=performance.now(), fpsSm=60;
+/* 粒子状态：snapNext=下一帧把所有粒子直接放到目标位（不平滑过渡）；NUMn=数量滑杆 0.3..1。声明放前面，下面的函数都会用到 */
+let snapNext=true, NUMn=1;
+let starsOn=true; /* 背景星光开关 */
+const starCfg={den:2000, size:1, bright:1, spd:1, freq:1, hue:200, rainbow:false}; /* 星光可调参数 */
+let fManual=null; /* f 滑杆手动值；null=用种子基因值。20 种生物各有映射 */
+
+/* ===== f 参数：每个物种一个核心形态旋钮 =====
+   get: 从当前基因反推滑杆该显示的值（保证拖动前后形态连续）
+   set: 把滑杆值写进该物种最核心的基因项
+   pk:  与「公式数字」里同一个字段的双向同步标记。
+        此前公式数字(pManual)会静默压过 f 滑杆，且读数不含覆盖值。
+        现在两套规则：① 拖 f → 清掉同名 pManual 项；② 拖同名公式数字 → f 滑杆跟着显示同一个值 */
+const F_SPEC=[
+  {label:'f 摆幅', set:(o,v)=>{o.wave0=0.4+v*0.7;},  get:g=>(g.wave0-0.4)/0.7},   /* 0 S形水母 */
+  {label:'f 振幅', pk:'dd1', set:(o,v)=>{o.dd1=0.8+v*0.9;},    get:g=>(g.dd1-0.8)/0.9},     /* 1 水母② */
+  {label:'f 卷曲', pk:'qd2', set:(o,v)=>{o.qd2=1+v*0.75;},     get:g=>(g.qd2-1)/0.75},      /* 2 章鱼 */
+  {label:'f 散开', pk:'spread3', set:(o,v)=>{o.spread3=100+v*40;}, get:g=>(g.spread3-100)/40},   /* 3 长须旧变体 */
+  /* 4 原公式长须：f 改接 k 摆幅（原式 0.3f/k 权重太小，f 拉满形态才动几点；
+     kAmp4 是 k 的振幅，直接决定须的粗细起伏，拖起来差别明显） */
+  {label:'f k振幅', pk:'kAmp4', set:(o,v)=>{o.kAmp4=v*0.8;}, get:g=>g.kAmp4/0.8},   /* 4：f=9 → kAmp4=7.2，与「公式数字」k幅 上限一致，不再有死区 */
+  {label:'f 翼频', pk:'bf', set:(o,v)=>{o.bf=1+v*0.8;},       get:g=>(g.bf-1)/0.8},        /* 5 蝴蝶 */
+  {label:'f 骨针', pk:'raSpike', set:(o,v)=>{o.raSpike=0.2+v*0.15;},get:g=>(g.raSpike-0.2)/0.15},/* 6 放射虫 */
+  {label:'f 波幅', pk:'eA', set:(o,v)=>{o.eA=0.2+v*0.18;},    get:g=>(g.eA-0.2)/0.18},     /* 7 鳗鱼 */
+  {label:'f 裁剪', pk:'tfClip', set:(o,v)=>{o.tfClip=0.02+v*0.06;},get:g=>(g.tfClip-0.02)/0.06}, /* 8 迷幻鱼：0.3/k 的裁剪阈值 */
+  {label:'f 总幅', pk:'uvAmp', set:(o,v)=>{o.uvAmp=0.2+v*0.65;}, get:g=>(g.uvAmp-0.2)/0.65},  /* 9 万能生物：谐波总幅度。
+     原映射 0.2+1.6f 在 f=9 时总幅 14.6、包围盒半径 839（炸成大刺球），改后 f=9 → 6.05、半径约 375，仍明显但有界 */
+  {label:'f 缩放', pk:'fmScale', set:(o,v)=>{o.fmScale=0.3+v*7/30;},get:g=>(g.fmScale-0.3)*30/7},  /* 10 自定义公式：整体缩放（原值 1 ↔ f=3，f 0.1..9 → 0.32..2.4）。
+     缩放在自动适配「之后」再生效：包围盒与 fmScale 成正比，原先 fitScale ∝ 1/fmScale 会把它精确抵消 */
+  {label:'f 时流', pk:'nbT', set:(o,v)=>{o.nbT=v/30;}, get:g=>g.nbT*30},                       /* 11 迭代星云：每帧 t 增量（原版 0.1 → f=3） */
+  {label:'f 甩幅', pk:'stD2', set:(o,v)=>{o.stD2=0.1+v*0.3;}, get:g=>(g.stD2-0.1)/0.3},       /* 12 丝带：d²·sin(3t−2d) 那一项的系数（原式 1 → f=3） */
+  {label:'f 脉动', pk:'svQ2', set:(o,v)=>{o.svQ2=v*19/3;}, get:g=>g.svQ2*3/19},             /* 13 旋臂：19sin(3t−d) 那一项的系数（原式 19 → f=3） */
+  {label:'f 纹理', pk:'fwIdiv', set:(o,v)=>{o.fwIdiv=v*7/3;}, get:g=>g.fwIdiv*3/7},        /* 14 羽须：cos(i/7) 的除数（原式 7 → f=3） */
+  {label:'f 须幅', pk:'plQ9', set:(o,v)=>{o.plQ9=v*3;}, get:g=>g.plQ9/3},                 /* 15 飘羽：(9 + 2sin…) 的那个 9（原式 9 → f=3） */
+  {label:'f 纹理', pk:'rdIdiv', set:(o,v)=>{o.rdIdiv=v*7/3;}, get:g=>g.rdIdiv*3/7},      /* 16 芦羽：cos(i/7) 的除数（原式 7 → f=3） */
+  {label:'f 双生', pk:'dsOdd9', set:(o,v)=>{o.dsOdd9=v*3;}, get:g=>g.dsOdd9/3},          /* 17 双生：奇偶 i 相差的弧度（原式 9 → f=3） */
+  {label:'f k幅', pk:'spKAmp', set:(o,v)=>{o.spKAmp=v*5/3;}, get:g=>g.spKAmp*3/5},        /* 18 骨刺：k = 5cos(9y) 的振幅（原式 5 → f=3） */
+  {label:'f 缠卷', pk:'drC2', set:(o,v)=>{o.drC2=v*2/3;}, get:g=>g.drC2*3/2}           /* 19 棘龙：c = d/2 − t 的除数（原式 2 → f=3） */
+];
+/* ===== 公式数字参数表：每种物种暴露若干个可拖动的公式系数 =====
+   def = 原式里的原数字；滑杆默认值就是它，所以打开画面不变，拖动才改变形态。 */
+const P_SPEC=[
+ [ /* 0 水母S形 */
+  {k:'kx0',label:'K除子',min:8,max:20}, {k:'ky0',label:'Y除子',min:18,max:40},
+  {k:'den0',label:'D除子',min:40,max:80}, {k:'pull0',label:'牵引',min:6,max:12}
+ ],
+ [ /* 1 水母② */
+  {k:'kx1',label:'K除子',min:5,max:11}, {k:'od1',label:'O除子',min:110,max:220},
+  {k:'dd1',label:'振幅',min:0.8,max:8.9}
+ ],
+ [ /* 2 章鱼 */
+  {k:'kx2',label:'K除子',min:5,max:11}, {k:'qd2',label:'Q除子',min:1,max:7.75}
+ ],
+ [ /* 3 长须旧变体 */
+  {k:'xd3',label:'X除子',min:20,max:36}, {k:'vlen3',label:'须长',min:100,max:200},
+  {k:'q3',label:'Q幅',min:1,max:5}, {k:'spread3',label:'散开',min:100,max:460}
+ ],
+ [ /* 4 原公式长须水母（截图系数全部可调）。qAmp4=外层 3sin(2k) 的 3；qInnerAmp4=内层 4sin(9e−3d+2t) 的 4 */
+  {k:'kBase4',label:'k基',min:1,max:8}, {k:'kAmp4',label:'k幅',min:0,max:7.2},
+  {k:'xDiv4',label:'x除子',min:15,max:50}, {k:'qAmp4',label:'q幅3',min:1,max:6},
+  {k:'qInner4',label:'q内基9',min:3,max:16}, {k:'qInnerAmp4',label:'须幅4',min:1,max:6},
+  {k:'spread4',label:'圆径120',min:40,max:220},
+  {k:'vlen4',label:'拉伸156',min:80,max:240}
+ ],
+ [ /* 5 蝴蝶 */
+  {k:'bf',label:'翼频',min:1,max:9}, {k:'bfPow',label:'幂次',min:1,max:9},
+  {k:'bfDiv',label:'除子',min:4,max:20}, {k:'bfR',label:'缩放',min:0.4,max:1.8}
+ ],
+ [ /* 6 放射虫 */
+  {k:'raK',label:'对称K',min:4,max:18}, {k:'raL',label:'对称L',min:2,max:12},
+  {k:'raSpike',label:'骨针',min:0.1,max:1.6}, {k:'raR',label:'半径',min:50,max:180}
+ ],
+ [ /* 7 鳗鱼 */
+  {k:'eL',label:'体长',min:3,max:10}, {k:'eA',label:'摆幅',min:0.1,max:2},
+  {k:'eW',label:'波数',min:1,max:6}, {k:'eT',label:'体宽',min:0.05,max:0.5},
+  {k:'eFin',label:'鳍长',min:0,max:1.2}, {k:'eFinW',label:'鳍波数',min:1,max:10},
+  {k:'eLat',label:'侧线宽',min:0.01,max:0.25}
+ ],
+ [ /* 8 迷幻鱼·脊柱：Processing 原版所有关键数字。tfClip 就是 f 滑杆（f 裁剪）控制的那个字段，
+      补上后「公式数字」与 f 滑杆才能真正双向同步（原来 pk 指向它，但表里没有这一项，同步是空转） */
+  {k:'tfClip',label:'裁剪',min:0.02,max:0.56}, {k:'tfKBase',label:'k基4',min:0,max:9}, {k:'tfKAmp',label:'k幅3',min:0,max:8},
+  {k:'tfYmulti',label:'y频2',min:0.5,max:6}, {k:'tfXdiv',label:'x除29',min:10,max:60},
+  {k:'tfEDiv',label:'e除8',min:3,max:20}, {k:'tfEOff',label:'e偏13',min:5,max:25},
+  {k:'tfQAmp',label:'q幅3',min:0.5,max:7}, {k:'tfQdiv',label:'y除25',min:8,max:60},
+  {k:'tfInnerBase',label:'内基9',min:2,max:18}, {k:'tfInnerAmp',label:'内幅4',min:0,max:10},
+  {k:'tfE9',label:'e乘9',min:2,max:18}, {k:'tfD3',label:'d乘3',min:0,max:9},
+  {k:'tfT2',label:'t乘2',min:0,max:6}, {k:'tfCircle',label:'圆径30',min:5,max:80},
+  {k:'tfD39',label:'拉伸39',min:10,max:90}, {k:'tfDiv',label:'y除235',min:120,max:400},
+  {k:'tfStretch',label:'倍率',min:0.3,max:2.5}
+ ],
+ [ /* 9 万能生物：4 种骨架形态 + 通用谐波系数，全部可调 */
+  {k:'uvForm',label:'形态0花1鱼2蝶3母',min:0,max:3,step:1},
+  {k:'uvR',label:'半径R',min:20,max:180},
+  {k:'uvAmp',label:'总幅',min:0.2,max:6.1},
+  {k:'a1',label:'幅1',min:0,max:1.2}, {k:'k1',label:'频1',min:1,max:16}, {k:'p1',label:'相1',min:0,max:6.28}, {k:'s1',label:'速1',min:-3,max:3},
+  {k:'a2',label:'幅2',min:0,max:1.2}, {k:'k2',label:'频2',min:1,max:16}, {k:'p2',label:'相2',min:0,max:6.28}, {k:'s2',label:'速2',min:-3,max:3},
+  {k:'a3',label:'幅3',min:0,max:1.2}, {k:'k3',label:'频3',min:1,max:16}, {k:'p3',label:'相3',min:0,max:6.28}, {k:'s3',label:'速3',min:-3,max:3},
+  {k:'uvSpike',label:'骨针',min:0,max:0.8}, {k:'uvK',label:'对称K',min:0,max:24}, {k:'uvPow',label:'针幂',min:0.5,max:6},
+  {k:'uvTwist',label:'螺旋',min:-6,max:6}, {k:'uvTip',label:'锥度',min:-1,max:2}
+ ],
+ [ /* 10 自定义公式：整体缩放 + 色相流动 */
+  {k:'fmScale',label:'缩放',min:0.3,max:2.4,step:0.01}, {k:'fmHue',label:'色相流',min:-1,max:1}
+ ],
+ [ /* 11 迭代星云：反馈链参数（默认严格等于推特原公式） */
+  {k:'nbT',label:'时流Δt',min:0.003,max:0.4,step:0.001}, {k:'nbFreq',label:'角频率r',min:0.005,max:0.08,step:0.0005},
+  {k:'nbHue',label:'色相流',min:-1,max:1}, {k:'nbBright',label:'辉度',min:0.2,max:1.6}
+ ],
+ [ /* 12 丝带：原式里的每个关键数字都可调（默认逐字等于 @yuruyurau 10/17 原公式） */
+  {k:'stYdiv',label:'y除898',min:400,max:1400}, {k:'stThr',label:'y阈值9',min:2,max:16},
+  {k:'stKhi',label:'k基4',min:0,max:9}, {k:'stKlo',label:'k基8',min:0,max:14},
+  {k:'stIdiv',label:'i除7',min:3,max:14}, {k:'stR',label:'环径89',min:20,max:180},
+  {k:'stK2',label:'k²系数2',min:0,max:6}, {k:'stRy',label:'纵径79',min:20,max:160},
+  {k:'stD2',label:'d²甩幅',min:0,max:3}, {k:'stK3',label:'3k幅6',min:0,max:20},
+  {k:'stY19',label:'y除19',min:8,max:40}, {k:'stEdiv',label:'e除5',min:2,max:12},
+  {k:'stEoff',label:'e偏9',min:3,max:16}, {k:'stDoff',label:'d偏4',min:0,max:9},
+  {k:'stT3',label:'t乘3',min:0,max:8}, {k:'stT4',label:'t除4',min:1,max:10}
+ ],
+ [ /* 13 旋臂：原式里的每个关键数字都可调（默认逐字等于 @yuruyurau 10/14 原公式） */
+  {k:'svYdiv',label:'y除885',min:400,max:1400}, {k:'svKBase',label:'k基5',min:0,max:12},
+  {k:'svKAmp',label:'k幅4',min:0,max:9}, {k:'svKPh',label:'y+4相位',min:-8,max:8},
+  {k:'svIdiv',label:'i除7',min:3,max:14}, {k:'svEdiv',label:'e除5',min:2,max:12},
+  {k:'svEoff',label:'e偏8',min:2,max:16}, {k:'svK9',label:'k²除9',min:2,max:20},
+  {k:'svT2',label:'t乘2',min:0,max:6}, {k:'svQ1',label:'3sin2k',min:0,max:8},
+  {k:'svQ2',label:'19sin脉动',min:0,max:60}, {k:'svT3',label:'t乘3',min:0,max:8},
+  {k:'svY12',label:'y除12',min:4,max:30}, {k:'svQ3',label:'基5',min:0,max:12},
+  {k:'svE6',label:'e乘6',min:0,max:12}, {k:'svD5',label:'d乘5',min:0,max:12},
+  {k:'svR',label:'环径90',min:20,max:180}, {k:'svD9',label:'d乘9',min:0,max:20}
+ ],
+ [ /* 14 羽须：原式里的每个关键数字都可调（默认逐字等于 @yuruyurau 原公式） */
+  {k:'fwYdiv',label:'y除885',min:400,max:1400}, {k:'fwKBase',label:'k基5',min:0,max:12},
+  {k:'fwKAmp',label:'k幅3',min:0,max:9}, {k:'fwKPh',label:'y+4相位',min:-8,max:8},
+  {k:'fwIdiv',label:'i除7',min:0.2,max:22}, {k:'fwEdiv',label:'e除5',min:2,max:12},
+  {k:'fwEoff',label:'e偏9',min:3,max:16}, {k:'fwDoff',label:'d偏2.8',min:0,max:6},
+  {k:'fwK9',label:'k²除9',min:2,max:20}, {k:'fwT1',label:'t乘1',min:0,max:4},
+  {k:'fwQ1',label:'3sin2k',min:0,max:8}, {k:'fwY25',label:'y除25',min:8,max:60},
+  {k:'fwD25',label:'d乘2.5',min:0,max:6}, {k:'fwS2',label:'2sin幅',min:0,max:6},
+  {k:'fwE6',label:'e乘6',min:0,max:12}, {k:'fwD5',label:'d乘5',min:0,max:12},
+  {k:'fwT3',label:'t乘3',min:0,max:8}, {k:'fwC6',label:'6d横摆',min:0,max:20},
+  {k:'fwD39',label:'d乘39',min:10,max:80}
+ ],
+ [ /* 15 飘羽：原式里的每个关键数字都可调（默认逐字等于 @yuruyurau 10/4 原公式） */
+  {k:'plYdiv',label:'y除885',min:400,max:1400}, {k:'plKBase',label:'k基5',min:0,max:12},
+  {k:'plKAmp',label:'k幅3',min:0,max:9}, {k:'plKPh',label:'y+4相位',min:-8,max:8},
+  {k:'plIdiv',label:'i除7',min:3,max:14}, {k:'plEdiv',label:'e除5',min:2,max:12},
+  {k:'plEoff',label:'e偏9',min:3,max:16}, {k:'plDoff',label:'d偏2.8',min:0,max:6},
+  {k:'plT3',label:'t乘3',min:0,max:8}, {k:'plK8',label:'k²除8',min:2,max:20},
+  {k:'plQ1',label:'3sin2k',min:0,max:8}, {k:'plY25',label:'y除25',min:8,max:60},
+  {k:'plQ9',label:'须基9',min:0,max:30}, {k:'plS2',label:'2sin幅',min:0,max:8},
+  {k:'plE6',label:'e乘6',min:0,max:12}, {k:'plD5',label:'d乘5',min:0,max:12},
+  {k:'plT6',label:'t乘6',min:0,max:12}, {k:'plC30',label:'30cos横摆',min:0,max:90},
+  {k:'plD39',label:'d乘39',min:10,max:80}
+ ],
+ [ /* 16 芦羽：原式里的每个关键数字都可调（默认逐字等于 @yuruyurau 原公式） */
+  {k:'rdYdiv',label:'y除885',min:400,max:1400}, {k:'rdKBase',label:'k基6',min:0,max:12},
+  {k:'rdKAmp',label:'k幅3',min:0,max:9}, {k:'rdKPh',label:'y+4相位',min:-8,max:8},
+  {k:'rdIdiv',label:'i除7',min:0.2,max:22}, {k:'rdEdiv',label:'e除5',min:2,max:12},
+  {k:'rdEoff',label:'e偏13',min:6,max:20}, {k:'rdDoff',label:'d偏6.6',min:2,max:12},
+  {k:'rdQ1',label:'3sin2k',min:0,max:8}, {k:'rdY25',label:'y除25',min:8,max:60},
+  {k:'rdQ9',label:'须基9',min:0,max:30}, {k:'rdS2',label:'2sin幅',min:0,max:8},
+  {k:'rdE6',label:'e乘6',min:0,max:12}, {k:'rdD5',label:'d乘5',min:0,max:12},
+  {k:'rdT2',label:'t乘2',min:0,max:8}, {k:'rdC30',label:'30cos横摆',min:0,max:90},
+  {k:'rdD39',label:'d乘39',min:10,max:80}
+ ],
+ [ /* 17 双生：原式里的每个关键数字都可调（默认逐字等于 @yuruyurau 原公式） */
+  {k:'dsYdiv',label:'y除638',min:400,max:1000}, {k:'dsKBase',label:'k基4',min:0,max:9},
+  {k:'dsIdiv',label:'i除7',min:3,max:14}, {k:'dsEdiv',label:'e除6',min:3,max:12},
+  {k:'dsEoff',label:'e偏9',min:3,max:16}, {k:'dsDoff',label:'d偏3',min:0,max:6},
+  {k:'dsQ0',label:'环径99',min:40,max:180}, {k:'dsQ1',label:'3sin幅',min:0,max:8},
+  {k:'dsK3',label:'k乘3',min:1,max:8}, {k:'dsD2',label:'d²幅',min:0,max:3},
+  {k:'dsT1',label:'t乘1',min:0,max:4}, {k:'dsY13',label:'y除13',min:5,max:30},
+  {k:'dsT3',label:'t乘3',min:0,max:8}, {k:'dsCdiv3',label:'c里d除3',min:1,max:8},
+  {k:'dsT4',label:'t除4',min:1,max:10}, {k:'dsOdd9',label:'奇偶角9',min:0,max:30},
+  {k:'dsK59',label:'k²除59',min:20,max:120}
+ ],
+ [ /* 18 骨刺：原式里的每个关键数字都可调（默认逐字等于 @yuruyurau 8/23 原公式） */
+  {k:'spYdiv',label:'y除254',min:160,max:400}, {k:'spKAmp',label:'k幅5',min:0,max:16},
+  {k:'spK9',label:'y频9',min:2,max:20}, {k:'spEoff',label:'e偏35',min:15,max:55},
+  {k:'spDdiv',label:'d除2.5',min:1,max:6}, {k:'spC3',label:'c里d除3',min:1,max:8},
+  {k:'spR79',label:'环径79',min:20,max:180}, {k:'spK2',label:'k²系数1',min:0,max:5},
+  {k:'spD4',label:'d乘4',min:0,max:12}, {k:'spY89',label:'纵径89',min:20,max:180},
+  {k:'spD7',label:'7/d幅',min:0,max:25}, {k:'spK2s',label:'sin2k频',min:0,max:6},
+  {k:'spY44',label:'y除44',min:10,max:90}, {k:'spD3',label:'d乘3',min:0,max:12},
+  {k:'spT9',label:'t乘9',min:0,max:20}, {k:'spD2',label:'d乘2',min:0,max:8},
+  {k:'spPow',label:'除0.216',min:0.05,max:1}
+ ],
+ [ /* 19 棘龙：原式里的每个关键数字都可调（默认逐字等于 @yuruyurau 推文原公式） */
+  {k:'drYdiv',label:'y除254',min:160,max:400}, {k:'drKAmp',label:'k幅5',min:0,max:16},
+  {k:'drK9',label:'y频9',min:2,max:20}, {k:'drEdiv',label:'e除2',min:1,max:5},
+  {k:'drEoff',label:'e偏15',min:5,max:30}, {k:'drDdiv',label:'d除3',min:1,max:6},
+  {k:'drSinT4',label:'sin⁴t幅',min:0,max:3}, {k:'drC2',label:'c里d除2',min:0.05,max:8},
+  {k:'drR79',label:'环径79',min:20,max:180}, {k:'drK2',label:'k²系数1',min:0,max:5},
+  {k:'drY89',label:'纵径89',min:20,max:180}, {k:'drD7',label:'7/d幅',min:0,max:25},
+  {k:'drK2s',label:'sin2k频',min:0,max:6}, {k:'drYthr',label:'分段阈6',min:2,max:12},
+  {k:'drLow7',label:'小段除7',min:3,max:20}, {k:'drDen99',label:'大段99',min:20,max:160},
+  {k:'drDenOff',label:'分母+1',min:-2,max:3}, {k:'drD3div',label:'d³除6',min:2,max:12},
+  {k:'drT9',label:'t乘9',min:0,max:20}, {k:'drD2',label:'d乘2',min:0,max:8},
+  {k:'drHalf',label:'画布半宽',min:100,max:600}
+ ]
+];
+/* ================= 安全公式解析器（不用 eval / new Function） =================
+   只允许：数字、u v t PI E、+ - * / % ^、括号逗号、白名单函数。
+   词法 → 递归下降 → AST → 闭包。任何未知标识符/字符直接报错，无法执行任意 JS。 */
+const FUNC_WHITE={
+  sin:Math.sin, cos:Math.cos, tan:Math.tan, asin:Math.asin, acos:Math.acos, atan:Math.atan,
+  sinh:Math.sinh, cosh:Math.cosh, tanh:Math.tanh, abs:Math.abs, sqrt:Math.sqrt,
+  exp:Math.exp, log:Math.log, pow:Math.pow, min:Math.min, max:Math.max,
+  floor:Math.floor, ceil:Math.ceil, round:Math.round, sign:Math.sign,
+  hypot:Math.hypot, atan2:Math.atan2,
+  sdiv:(a,b)=>a/(Math.abs(b)<0.02?(b<0?-0.02:0.02):b)  /* 安全除法：分母近零时裁剪 */
+};
+const CONST_WHITE={PI:Math.PI, E:Math.E, pi:Math.PI, e:Math.E};
+function tokenize(src){
+  const out=[]; let i=0;
+  while(i<src.length){
+    const ch=src[i];
+    if(ch===' '||ch==='\t'||ch==='\n'||ch==='\r'){i++;continue;}
+    if(/[0-9.]/.test(ch)){
+      let j=i; while(j<src.length && /[0-9.]/.test(src[j])) j++;
+      /* 科学计数法：1e5 / 1.5e-3。必须紧跟指数数字才吃进来，
+         否则「2*e」里的常量 e 会被误当成指数 */
+      if(j<src.length && (src[j]==='e'||src[j]==='E')){
+        let k=j+1; if(k<src.length && (src[k]==='+'||src[k]==='-')) k++;
+        if(k<src.length && /[0-9]/.test(src[k])){ while(k<src.length && /[0-9]/.test(src[k])) k++; j=k; }
+      }
+      const raw=src.slice(i,j); const num=parseFloat(raw);
+      if(isNaN(num)||(raw.match(/\./g)||[]).length>1) throw new Error('数字格式错误: '+raw);
+      out.push({t:'num',v:num}); i=j; continue;
+    }
+    if(/[A-Za-z_]/.test(ch)){
+      let j=i; while(j<src.length && /[A-Za-z0-9_]/.test(src[j])) j++;
+      out.push({t:'id',v:src.slice(i,j)}); i=j; continue;
+    }
+    if('+-*/%^(),'.includes(ch)){ out.push({t:ch}); i++; continue; }
+    throw new Error('不支持的字符: '+ch);
+  }
+  out.push({t:'eof'}); return out;
+}
+/* 编译成闭包 fn(env) → number；env={u,v,t,n,px,py, ...辅助变量}
+   used（可选）：收集公式里出现过的变量名，用来判断这是不是「反馈公式」（用到 px/py） */
+function parseFormula(src, extraNames, used){
+  const tk=tokenize(src); let p=0;
+  const peek=()=>tk[p];
+  function eat(t){ if(tk[p].t===t) return tk[p++]; throw new Error('缺少 '+t); }
+  function expr(){ let n=term(); while(peek().t==='+'||peek().t==='-'){ const op=tk[p++].t,r=term(),a=n;
+    n=op==='+'?env=>a(env)+r(env):env=>a(env)-r(env); } return n; }
+  function term(){ let n=unary(); while(peek().t==='*'||peek().t==='/'||peek().t==='%'){ const op=tk[p++].t,r=unary(),a=n;
+    n=op==='*'?env=>a(env)*r(env):op==='/'?env=>a(env)/r(env):env=>a(env)%r(env); } return n; }
+  function unary(){ if(peek().t==='-'){p++;const a=unary();return env=>-a(env);} if(peek().t==='+'){p++;return unary();} return power(); }
+  function power(){ let n=atom(); if(peek().t==='^'){p++;const e=unary(),b=n;return env=>Math.pow(b(env),e(env));} return n; }
+  function atom(){
+    const tok=tk[p];
+    if(tok.t==='num'){p++;const c=tok.v;return env=>c;}
+    if(tok.t==='('){p++;const n=expr();eat(')');return n;}
+    if(tok.t==='id'){
+      p++; const name=tok.v;
+      if(peek().t==='('){
+        /* hasOwnProperty 防止 constructor/toString 等原型链属性混进白名单 */
+        if(!Object.prototype.hasOwnProperty.call(FUNC_WHITE,name)) throw new Error('未知函数: '+name);
+        const fn=FUNC_WHITE[name];
+        p++; const args=[]; if(peek().t!==')'){ args.push(expr()); while(peek().t===','){p++;args.push(expr());} } eat(')');
+        return env=>fn(...args.map(a=>a(env)));
+      }
+      /* n=粒子序号(0..NP-1)；px/py=上一个点算出的 x/y（只有反馈公式会用到，见 fbPoint） */
+      if(name==='u'||name==='v'||name==='t'||name==='n'||name==='px'||name==='py'||(extraNames&&extraNames.has(name))){
+        if(used) used.add(name);
+        return env=>env[name];
+      }
+      if(Object.prototype.hasOwnProperty.call(CONST_WHITE,name)){ const c=CONST_WHITE[name]; return env=>c; }
+      throw new Error('未知变量: '+name);
+    }
+    throw new Error('意外的符号: '+tok.t);
+  }
+  const fn=expr(); if(peek().t!=='eof') throw new Error('多余内容: '+peek().t);
+  return fn;
+}
+/* 辅助变量名禁用名单：在 parseAux 之前声明，避免先用后声明的隐患 */
+const navigatorNameBlacklist=new Set(['globalThis','window','document','this','prototype']);
+/* ===== 辅助变量：每行「名字 = 表达式」，按顺序求值，后面可引用前面的名字 =====
+   例如长须水母原公式的 k/e/d/q/c 中间量，全部写进这里，X/Y 框只写最后的 u=… / v=… */
+function parseAux(src, used){
+  const lines=src.split(/[\n;]/).map(s=>s.trim()).filter(s=>s && !s.startsWith('#'));
+  const names=new Set(['u','v','t','n','px','py']), steps=[];
+  for(const line of lines){
+    const eq=line.indexOf('=');
+    if(eq<0) throw new Error('辅助变量要写成「名字 = 表达式」: '+line);
+    const name=line.slice(0,eq).trim(), expr=line.slice(eq+1).trim();
+    if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error('变量名不合法: '+name);
+    if(names.has(name)||Object.prototype.hasOwnProperty.call(FUNC_WHITE,name))
+      throw new Error('名字与内置冲突: '+name);
+    /* 小写 e/pi 常量可被辅助变量覆盖（公式里常用 e 当中量）；大写 E/PI 保留 */
+    if((name==='E'||name==='PI')||Object.prototype.hasOwnProperty.call(Object.prototype,name)||navigatorNameBlacklist.has(name))
+      throw new Error('名字被禁用: '+name);
+    steps.push({name, fn:parseFormula(expr,names,used)});  /* 只允许引用此前已定义的名字 */
+    names.add(name);
+  }
+  return {steps,names};
+}
+/* 玩家公式：默认蝴蝶曲线；解析失败时保留上一次成功的版本 */
+const FORMULA_PRESETS={
+  butterfly:{aux:'',x:'sin(u*24)*(exp(cos(u*24))-2*cos(4*u*24)+pow(sin(u*2),5))', y:'-cos(u*24)*(exp(cos(u*24))-2*cos(4*u*24)+pow(sin(u*2),5))'},
+  rose:{aux:'',x:'100*cos(5*u+t)*cos(v)', y:'100*sin(5*u+t)*cos(v)'},
+  spiral:{aux:'',x:'(20+120*u)*cos(12*u+t)*(1+0.2*v)', y:'(20+120*u)*sin(12*u+t)*(1+0.2*v)'},
+  wave:{aux:'',x:'(u-0.5)*320', y:'60*sin(6*u+t)*(1-0.4*u)+v*22'},
+  heart:{aux:'',x:'16*pow(sin(u*6.283),3)*6*(1+0.1*v)', y:'(13*cos(u*6.283)-5*cos(2*u*6.283)-2*cos(3*u*6.283)-cos(4*u*6.283))*6*(1+0.1*v)'},
+  /* 长须水母·截图原公式：x/y 是采样序号，用 xi/yi 代替；u/v 是最终输出坐标 */
+  jelly:{aux:'# 长须水母原公式（xi/yi 为采样序号，对应原式的 x=i%200, y=i/200）\nf = 3\nxi = u*200\nyi = v*100+100\nk = (4+3*sin(2*yi-t))*cos(xi/29)\ne = yi/8-13\nd = sqrt(k*k+e*e)\nq = 3*sin(2*k)+sdiv(0.3*f,k)+sin(yi/25)*k*(9+4*sin(9*e-3*d+2*t))\nc = d-t',
+    x:'2*q+120*cos(c)', y:'2*q*sin(c)+156*d'},
+  /* 迭代星云：反馈公式（用到 px/py）。上一点算出的 x/y 存进 px/py 传给下一点，4 万点串成一条链。
+     与第 12 种生物「🌌 迭代星云」同一套数学，区别是这里的每个数字都能改。
+     px/py 存的是上一点画出来的坐标（=uu*100 / vv*100），所以要先除回 100 再用。 */
+  nebula:{aux:'# 迭代星云：反馈公式。n=粒子序号，px/py=上一点传下来的状态\nr = 0.03141592653589793\nrow = floor(n/200)\na = row + py\nb = r*row + px\nuu = sin(a)+sin(b)\nvv = cos(a)+cos(b)\n# 画出来的点是 u×100，传给下一点的状态却是 u+t（sx/sy 就是「状态输出」）\nsx = uu + t\nsy = vv',
+    x:'uu*100', y:'vv*100'}
+};
+let USER_AUX='', USER_FX=FORMULA_PRESETS.butterfly.x, USER_FY=FORMULA_PRESETS.butterfly.y;
+let AUX_STEPS=[];
+/* ---- 自定义公式的「反馈模式」：公式里只要用到 px / py，就走这条路 ----
+   普通公式每个粒子互相独立（倒序算都行）；反馈公式第 n 个点要读第 n-1 个点算出的 x/y，
+   所以必须正序 0..NP-1 求值，并且把状态跨帧保留（和迭代星云同一套玩法）。
+   FBX/FBY 就是「上一点的结果」；换公式/换种子/切物种时 fbReset() 归零。 */
+let FB_ON=false, FBX=0, FBY=0, FB_SX=false, FB_SY=false;
+function fbReset(){ FBX=0; FBY=0; }
+/* 算第 n 个点 → 写 RLX/RLY/RLU/RLC，并推进反馈状态。
+   默认「传给下一点的状态」就是这一点算出的 x/y；如果公式在辅助变量里定义了 sx / sy，
+   就用它们当状态（迭代星云就是这样：画出来的点是 u×100，传下去的状态却是 u+t）。 */
+function fbPoint(n,T,g){
+  const env={u:(n%200)/199, v:(Math.floor(n/200)%100)/99*2-1, t:T, n:n, px:FBX, py:FBY};
+  for(let j=0;j<AUX_STEPS.length;j++){ const s=AUX_STEPS[j]; env[s.name]=s.fn(env); }
+  let x=FN_X(env), y=FN_Y(env);
+  let sx=FB_SX?env.sx:x, sy=FB_SY?env.sy:y;
+  /* 跑飞保护：反馈公式会一路累加（如 x=px+1），不加限制数字会涨到无穷、把包围盒撑爆、画面塌成一个点。
+     这里把离谱的值清零（不是丢弃该点），画面最多「看着空」，不会坏掉 */
+  if(!isFinite(x)||!isFinite(y)||Math.abs(x)>1e5||Math.abs(y)>1e5){ x=0; y=0; }
+  if(!isFinite(sx)||!isFinite(sy)||Math.abs(sx)>1e5||Math.abs(sy)>1e5){ sx=0; sy=0; }
+  FBX=sx; FBY=sy;                                      /* 反馈：传给下一个点 */
+  const sc=g.fmScale;
+  RLX=x*sc; RLY=y*sc;
+  RLU=Math.min(1,0.25+0.75*Math.min(1,(n%200)/100));    /* 亮度随列，和迭代星云一致 */
+  RLC=((Math.floor(n/200)/200+g.fmHue)%1+1)%1;           /* 色相随行 */
+}
+let FN_X=parseFormula(USER_FX), FN_Y=parseFormula(USER_FY);   /* 默认蝴蝶曲线是写死的可信公式，直接编译 */
+/* ---- 应用前试算：公式是「每个粒子 × 每帧」重复算的，稍长一点就会把主线程占满（页面假死）。
+       解析通过 ≠ 跑得动。所以先抽 400 个点计时，推算满帧成本；超预算就拒绝，并保留上一版公式。
+       机器越快，同样预算下允许的公式越复杂。 ---- */
+const COST={sample:400, maxFrameMs:80, runs:3};
+function benchFormula(aux,nx,ny){
+  const N=COST.sample, env={u:0,v:0,t:0.7,n:0,px:0,py:0};
+  const once=()=>{ let s=0;
+    for(let i=0;i<N;i++){ env.u=i/N; env.v=(i%20)/19*2-1; env.n=i;
+      for(let j=0;j<aux.steps.length;j++){ const st=aux.steps[j]; env[st.name]=st.fn(env); }
+      s+=nx(env)+ny(env); }
+    return s; };
+  once();                                   /* 预热，排除首次编译开销 */
+  let best=Infinity;
+  for(let r=0;r<COST.runs;r++){ const t0=performance.now(); once(); const d=performance.now()-t0; if(d<best) best=d; }
+  return Math.max(0,best)/N*CREATURES[10].n;   /* 推算：CREATURES[10].n（4 万）粒子满帧的毫秒数 */
+}
+function applyFormula(sa,sx,sy){
+  const used=new Set();                                /* 收集用到的变量名，用来判断是不是反馈公式 */
+  const aux=parseAux(sa,used);                              /* 先解析辅助变量 */
+  const nx=parseFormula(sx,aux.names,used), ny=parseFormula(sy,aux.names,used); /* 全成功才替换 */
+  const est=benchFormula(aux,nx,ny);
+  if(est>COST.maxFrameMs) throw new Error('公式太复杂，预计每帧约 '+Math.round(est)+' 毫秒（上限 '
+    +COST.maxFrameMs+'）。请精简到约 '+Math.ceil(est/COST.maxFrameMs)+' 分之一，或减少计算量');
+  AUX_STEPS=aux.steps;
+  USER_AUX=sa; USER_FX=sx; USER_FY=sy;
+  FN_X=nx; FN_Y=ny;
+  FB_ON=used.has('px')||used.has('py');                /* 用到上一点坐标 → 正序 + 状态跨帧 */
+  FB_SX=aux.names.has('sx'); FB_SY=aux.names.has('sy'); /* 公式自定义了状态输出就用它，否则状态=x/y */
+  fbReset();                                           /* 新公式 = 新初态 */
+  touchState(); recalcFit();
+}
+
+let pManual={};  /* 公式数字手动覆盖：{基因字段:值}；复位=清空 */
+/* 脏标记：基因相关的东西（GENE / fManual / pManual / kind）只要变了，就调用 touchState() 置脏；
+   geneF 只在「脏」的那一次重算缓存对象，之后几万个粒子直接复用同一个对象。
+   原来每个粒子都要排序+拼字符串算一次缓存 key（每帧 2–6 万次纯浪费），现在省掉。 */
+let _gfObj=null, _gfDirty=true;
+function touchState(){ snapNext=true; _gfDirty=true; }   /* 凡是会改基因的地方都要调它 */
+/* 返回「应用了 f 与公式数字覆盖的基因」；无覆盖时直接用 GENE（缓存） */
+function geneF(k){
+  if(!_gfDirty && _gfObj) return _gfObj;
+  let o;
+  const hasP=Object.keys(pManual).length>0;
+  if(fManual===null && !hasP) o=GENE;
+  else { o=Object.create(GENE); if(fManual!==null) F_SPEC[k].set(o,fManual);
+    for(const kk in pManual) o[kk]=pManual[kk]; }
+  _gfObj=o; _gfDirty=false; return o;
+}
+
+/* ================= 随机种子 = 一只生命的"基因" =================
+   种子驱动公式里的采样区间与系数：同样的公式，不同的数字 → 完全不同的生命。
+   自动居中 + 自动适配尺寸保证任何基因都完整显示在画面里。 */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let z=Math.imul(a^a>>>15,1|a);z=z+Math.imul(z^z>>>7,61|z)^z;return((z^z>>>14)>>>0)/4294967296;};}
+let SEED=0, GENE=null, fitCX=0, fitCY=0, fitScale=1, fitW=400, fitH=400;
+/* ---- 头部锚点：点击位置对应的是「头」，不是躯体中心 ----
+   fitCX/fitCY 继续负责自动缩放与初始居中（一行没动）；
+   anchorX/anchorY 只决定 jf（跟随点）对应身体的哪一点。初始会把 jf 挪回去，让身体中心仍在屏幕正中。
+   · center：迭代星云（kind 11）—— 用户要求仍用中心点
+   · top   ：水母那类（0/1/3/4）—— 包围盒上边缘中点就是头
+   · end   ：其余物种 —— 链的两个端点（i=1 与 i=n）里，往哪里游哪一端就是头
+   锚点坐标：游动时每帧跟随真实头部（refreshAnchor），静止时冻结；并带单帧限幅防突变。
+   为什么不能一直冻结：端点在公式里 2 秒能漂 200~2300px，冻结的锚点很快就不是头了
+     —— 实测真实头部与游动方向偏 45°~165°，而且转身规则会拿「已漂走的假头方向」去对准游动方向，
+     身体为对准它剧烈旋转（游动中质心速度最大 828px/帧），截图里整只生物被甩出画面。
+   为什么不能一直跟随：静止时身体会被端点漂移拖着走 —— 丝带 3 秒漂 1064px（超过身体跨度 774px），
+     截图里丝带不动也偏到右下角被面板挡住。
+   所以只在 jf 游动（spd>30）时跟随：游动时头朝前（±12°），停下来身体原地呼吸。
+   为什么头端要锁定：见 pickAnchorEnd —— 头端来回跳会让身体瞬间翻 180°。 */
+let anchorX=0, anchorY=0, anchorTX=0, anchorTY=0, anchorMode='center', anchorHead=1;
+let anchorHeadLock=false;   /* 头端已选定并锁定：之后点击只刷新坐标，不再换头 */
+const ANCHOR_MAX_STEP=30;    /* 锚点单帧最大移动（局部像素）。实测端点连续漂移最大 12.6px/帧，30 够用又能挡住突变 */
+const TURN_RATE=10;           /* 转身速率（原 4.5）。锚点每帧跟随真实头部后，转身目标每帧都在变，
+                                 4.5 追不上 → 真实头部与游动方向残余 10°~26°；10 的时间常数 ~0.1s，转身干脆但不突兀 */
+let bodyCX=0, bodyCY=0;      /* 粒子质心（局部）。转身规则用它当「身体中心」——
+                                包围盒中心对形状不均匀的物种（棘龙实测差 97°）会让头朝向偏 38°~66° */
+let anchorE1x=0, anchorE1y=0, anchorEnx=0, anchorEny=0, anchorE1ok=false, anchorEnok=false;
+let anchorTopX=0, anchorTopY=0, anchorTopOk=false;
+const JELLY_KINDS=new Set([0,1,3,4]);
+function anchorModeOf(k){ return k===11 ? 'center' : (JELLY_KINDS.has(k) ? 'top' : 'end'); }
+/* 选定头端并写一次锚点坐标。只在 recalcFit（换物种/换种子/调参/改窗口）与初始化时调用；
+   之后每帧由 refreshAnchor 刷新坐标。kind 10 反馈链不能单独跑 rawPoint（会打乱链状态），
+   它的端点由 recalcFit 的整链循环顺手抓。 */
+function snapAnchor(){
+  anchorMode=anchorModeOf(kind);
+  anchorE1ok=false; anchorEnok=false; anchorTopOk=false;
+  if(anchorMode==='center'){ anchorTX=fitCX; anchorTY=fitCY; return; }
+  if(anchorMode==='top'){
+    const cr=CREATURES[kind], NP=Math.min(cr.n,(cr.n*NUMn)|0);
+    const st=Math.max(1,Math.floor(NP/600));
+    let a=Infinity,b=-Infinity,c=Infinity,ok=0;
+    for(let q=0;q<NP;q+=st){
+      rawPoint(kind,idxOf(q,NP,cr.n),t);
+      if(!isFinite(RLX)||!isFinite(RLY)||RLHIDE) continue;
+      ok++; if(RLX<a)a=RLX; if(RLX>b)b=RLX; if(RLY<c)c=RLY;
+    }
+    if(!ok) return;                                    /* 全是坏点：保留上一次的锚点 */
+    anchorTopX=(a+b)/2; anchorTopY=c; anchorTopOk=true;  /* 上边缘中点：x 取包围盒中线，y 取最高点 */
+    anchorTX=anchorTopX; anchorTY=anchorTopY;
+    return;
+  }
+  if(kind===10 && FB_ON) return;                       /* 端点已由 recalcFit 的整链循环写入 */
+  const cr=CREATURES[kind];
+  rawPoint(kind,1,t);    anchorE1x=RLX; anchorE1y=RLY; anchorE1ok=isFinite(RLX)&&isFinite(RLY)&&!RLHIDE;
+  rawPoint(kind,cr.n,t); anchorEnx=RLX; anchorEny=RLY; anchorEnok=isFinite(RLX)&&isFinite(RLY)&&!RLHIDE;
+  pickAnchorEnd();
+}
+/* 选哪一端当头：固定取局部空间里更「靠上」（y 更小）的那一端，选定后锁定。
+   不按游动方向切换 —— 「往哪里游哪里就是头」交给转身规则实现：
+   step() 里的 desired 会把「头相对身体中心的方向」转到游动方向，身体转过去，头自然就朝前了。
+   固定一端的好处：不会在两个方向之间来回跳锚点，身体也不会被甩。
+   为什么必须锁定：端点 y 在公式里随时间漂移，两端谁更靠上会翻转；
+   点击时若重选，头会突然换到另一端，身体瞬间翻 180°。所以只在 recalcFit 里重选。 */
+function pickAnchorEnd(){
+  if(anchorMode!=='end') return;
+  if(!anchorHeadLock){
+    /* 首次（或换物种/换种子/调参后）才选头：固定取局部空间里更靠上（y 更小）的那一端 */
+    if(anchorE1ok && anchorEnok) anchorHead = (anchorE1y<=anchorEny) ? 1 : 0;
+    else if(anchorE1ok) anchorHead=1;
+    else if(anchorEnok) anchorHead=0;
+    else return;                                      /* 两端都被原式画布裁掉：保留上一次的锚点 */
+    anchorHeadLock=true;
+  }
+  /* 已锁定：只刷新这一端的坐标。这一端被裁掉时保留上一次的锚点，绝不换头 */
+  if(anchorHead===1){ if(!anchorE1ok) return; anchorTX=anchorE1x; anchorTY=anchorE1y; }
+  else { if(!anchorEnok) return; anchorTX=anchorEnx; anchorTY=anchorEny; }
+}
+/* 每帧刷新锚点坐标：让锚点始终落在真实头部上。头端选择不在这里做（已锁定）。
+   kind 10 反馈链不能单独跑 rawPoint（会打乱链状态），保持 recalcFit 抓到的锚点。 */
+function refreshAnchor(){
+  if(anchorMode==='center'){ anchorTX=fitCX; anchorTY=fitCY; bodyCX=fitCX; bodyCY=fitCY; return; }
+  /* kind 10 反馈链与 kind 11 星云不能抽样跑（会打乱链状态 / 会 throw）：质心沿用包围盒中心，锚点沿用 recalcFit 的结果 */
+  if((kind===10 && FB_ON) || kind===11){ bodyCX=fitCX; bodyCY=fitCY; return; }
+
+  /* 一次抽样（600 点）同时出两样东西：粒子质心 + 上边缘中点（top 模式的锚点） */
+  const cr=CREATURES[kind], NP=Math.min(cr.n,(cr.n*NUMn)|0);
+  const st=Math.max(1,Math.floor(NP/600));
+  let sx=0, sy=0, a=Infinity, b=-Infinity, c=Infinity, ok=0;
+  for(let q=0;q<NP;q+=st){
+    rawPoint(kind,idxOf(q,NP,cr.n),t);
+    if(!isFinite(RLX)||!isFinite(RLY)||RLHIDE) continue;
+    ok++; sx+=RLX; sy+=RLY;
+    if(RLX<a)a=RLX; if(RLX>b)b=RLX; if(RLY<c)c=RLY;
+  }
+  if(!ok) return;                                      /* 全是坏点：质心与锚点都保留上一帧的 */
+  bodyCX=sx/ok; bodyCY=sy/ok;
+
+  if(anchorMode==='top'){                              /* 水母那类：包围盒上边缘中点就是头 */
+    anchorTX=(a+b)/2; anchorTY=c;
+    return;
+  }
+  /* end 模式：锚点 = 已锁定那一端的实时坐标 */
+  rawPoint(kind, anchorHead===1 ? 1 : cr.n, t);
+  if(!isFinite(RLX)||!isFinite(RLY)||RLHIDE) return;  /* 端点被原式画布裁掉：保留上一帧的锚点 */
+  anchorTX=RLX; anchorTY=RLY;
+}
+function makeGenes(seed){
+  const r=mulberry32(seed);
+  return {
+    m0:185+(r()*30|0), d0:38+r()*10, kx0:12.5+r()*3, ky0:26+r()*8,
+    e0:7.2+r()*1.6, eo0:12+r()*2, den0:54+r()*10, pull0:8.2+r()*1.6,
+    wave0:2.6+r()*0.8, cdiv0:90+r()*18, phase:25+r()*8,
+    m1:185+(r()*30|0), d1:180+r()*40, kx1:7.2+r()*1.6, ko1:11.5+r()*2,
+    od1:152+r()*34, dd1:4.2+r()*1.6,
+    m2:185+(r()*30|0), d2:360+r()*80, kx2:7.2+r()*1.6, ko2:11.5+r()*2, qd2:3.6+r()*0.8,
+    /* 长须水母：采样与须长/摆幅，围绕原版微变异 */
+    m3:190+(r()*20|0), d3:180+r()*40, xd3:27+r()*4, vlen3:140+r()*32,
+    q3:2.6+r()*0.8, ph3:0+r()*3, spread3:200+r()*60,
+    /* 原公式长须水母（kind4）：默认值严格等于截图，滑杆可改公式数字。
+       qAmp4=外层 3sin(2k) 的 3，qInnerAmp4=内层 4sin(9e−3d+2t) 的 4 —— 两个数字各管一处，不再共用一个 */
+    f4:1+r()*8, kBase4:4, kAmp4:3, xDiv4:29, qInner4:9, qAmp4:3, qInnerAmp4:4,
+    spread4:120, vlen4:156,
+    /* kind5 蝴蝶曲线 */
+    bf:3+(r()*3|0), bfPow:3+(r()*4|0), bfDiv:8+r()*8, bfTw:0.3+r()*0.9, bfR:0.85+r()*0.5,
+    /* kind6 放射虫曼陀罗 */
+    raK:7+(r()*9|0), raL:3+(r()*7|0), raSpike:0.35+r()*0.9, raP:2+(r()*5|0),
+    raA:0.1+r()*0.16, raB:0.05+r()*0.1, raR:95+r()*55, raShell:0.4+r()*0.7,
+    /* kind7 鳗鱼 */
+    eL:5.2+r()*2.4, eA:0.5+r()*0.9, eW:2+(r()*2|0), eT:0.16+r()*0.2, eHead:0.3+r()*0.5,
+    eFin:0.30+r()*0.25, eFinW:3+(r()*3|0), eLat:0.05+r()*0.07,
+    /* kind8 迷幻鱼·脊柱：默认值严格等于 Processing 原版，滑杆可调任意数字 */
+    tfClip:0.35, tfDiv:235, tfStretch:1,
+    tfKBase:4, tfKAmp:3, tfYmulti:2, tfXdiv:29,
+    tfEDiv:8, tfEOff:13, tfQAmp:3, tfQdiv:25,
+    tfInnerBase:9, tfInnerAmp:4, tfE9:9, tfD3:3, tfT2:2,
+    tfCircle:30, tfD39:39, tfXoff:200, tfYoff:220,
+    /* kind9 万能生物：默认=花朵形态（uvForm 0花/1鱼/2蝶/3水母），可用预设一键切换 */
+    uvForm:0, uvR:95, uvAmp:1, a1:0.42, k1:5, p1:0, s1:0.5,
+    a2:0.18, k2:9, p2:1.2, s2:-0.4, a3:0.08, k3:14, p3:2.4, s3:0.3,
+    uvSpike:0.25, uvK:8, uvPow:2, uvTwist:0, uvTip:0,
+    /* kind10 自定义公式：整体缩放 + 色相流动 */
+    fmScale:1, fmHue:0.5,
+    /* kind11 迭代星云：默认严格等于 @yuruyurau 推特原公式（Δt=0.1, r=2π/200） */
+    nbT:0.1, nbFreq:2*Math.PI/200, nbHue:0, nbBright:1,
+    /* kind12 丝带：默认严格等于 @yuruyurau 10/17 原公式（换种子不改这些数字，滑杆可逐项调） */
+    stYdiv:898, stThr:9, stKhi:4, stKlo:8, stIdiv:7,
+    stEdiv:5, stEoff:9, stDoff:4,
+    stR:89, stK2:2, stRy:79, stD2:1, stK3:6, stY19:19, stT3:3, stT4:4,
+    /* kind13 旋臂：默认严格等于 @yuruyurau 10/14 原公式（换种子不改这些数字，滑杆可逐项调） */
+    svYdiv:885, svKBase:5, svKAmp:4, svKPh:4, svIdiv:7,
+    svEdiv:5, svEoff:8, svK9:9, svT2:2,
+    svQ1:3, svQ2:19, svT3:3, svY12:12, svQ3:5, svE6:6, svD5:5, svR:90, svD9:9,
+    /* kind14 羽须：默认严格等于 @yuruyurau 原公式（换种子不改这些数字，滑杆可逐项调） */
+    fwYdiv:885, fwKBase:5, fwKAmp:3, fwKPh:4, fwIdiv:7,
+    fwEdiv:5, fwEoff:9, fwDoff:2.8, fwK9:9, fwT1:1,
+    fwQ1:3, fwY25:25, fwD25:2.5, fwS2:2, fwE6:6, fwD5:5, fwT3:3, fwC6:6, fwD39:39,
+    /* kind15 飘羽：默认严格等于 @yuruyurau 10/4 原公式（换种子不改这些数字，滑杆可逐项调） */
+    plYdiv:885, plKBase:5, plKAmp:3, plKPh:4, plIdiv:7,
+    plEdiv:5, plEoff:9, plDoff:2.8, plT3:3, plK8:8,
+    plQ1:3, plY25:25, plQ9:9, plS2:2, plE6:6, plD5:5, plT6:6, plC30:30, plD39:39,
+    /* kind16 芦羽：默认严格等于 @yuruyurau 原公式（换种子不改这些数字，滑杆可逐项调） */
+    rdYdiv:885, rdKBase:6, rdKAmp:3, rdKPh:4, rdIdiv:7,
+    rdEdiv:5, rdEoff:13, rdDoff:6.6,
+    rdQ1:3, rdY25:25, rdQ9:9, rdS2:2, rdE6:6, rdD5:5, rdT2:2, rdC30:30, rdD39:39,
+    /* kind17 双生：默认严格等于 @yuruyurau 原公式（换种子不改这些数字，滑杆可逐项调） */
+    dsYdiv:638, dsKBase:4, dsIdiv:7, dsEdiv:6, dsEoff:9, dsDoff:3,
+    dsQ0:99, dsQ1:3, dsK3:3, dsD2:1, dsT1:1, dsY13:13, dsT3:3,
+    dsCdiv3:3, dsT4:4, dsOdd9:9, dsK59:59,
+    /* kind18 骨刺：默认严格等于 @yuruyurau 8/23 原公式（换种子不改这些数字，滑杆可逐项调） */
+    spYdiv:254, spKAmp:5, spK9:9, spEoff:35, spDdiv:2.5, spC3:3,
+    spR79:79, spK2:1, spD4:4, spY89:89, spD7:7, spK2s:2,
+    spY44:44, spD3:3, spT9:9, spD2:2, spPow:0.216,
+    /* kind19 棘龙：默认严格等于 @yuruyurau 推文原公式（换种子不改这些数字，滑杆可逐项调） */
+    drYdiv:254, drKAmp:5, drK9:9, drEdiv:2, drEoff:15, drDdiv:3, drSinT4:1, drC2:2,
+    drR79:79, drK2:1, drY89:89, drD7:7, drK2s:2, drYthr:6, drLow7:7,
+    drDen99:99, drDenOff:1, drD3div:6, drT9:9, drD2:2, drHalf:200
+  };
+}
+function geneText(){
+  const g=geneF(kind), fv=(fManual===null?F_SPEC[kind].get(g):fManual);   /* 用生效后的基因（含公式数字覆盖），读数才准 */
+  if(kind===0) return 'f 摆幅='+fv.toFixed(2)+' · MOD='+(g.m0|0)+' DIV='+g.d0.toFixed(1)+' KX='+g.kx0.toFixed(1)
+    +' KY='+g.ky0.toFixed(1)+' PULL='+g.pull0.toFixed(1)+' WAVE='+g.wave0.toFixed(1);
+  if(kind===1) return 'f 振幅='+fv.toFixed(2)+' · MOD='+(g.m1|0)+' DIV='+g.d1.toFixed(0)+' KX='+g.kx1.toFixed(1)
+    +' OD='+g.od1.toFixed(0)+' AMP='+g.dd1.toFixed(1);
+  if(kind===3) return 'f 散开='+fv.toFixed(2)+' · MOD='+(g.m3|0)+' DIV='+g.d3.toFixed(0)+' XDIV='+g.xd3.toFixed(1)
+    +' VLEN='+g.vlen3.toFixed(0)+' QAMP='+g.q3.toFixed(1)+' SPREAD='+g.spread3.toFixed(0);
+  if(kind===4) return 'f k振幅='+fv.toFixed(2)+'（k幅='+g.kAmp4.toFixed(2)+'，原式 f='+g.f4.toFixed(2)+' 固定为种子值）· q幅='+g.qAmp4.toFixed(2)
+    +' 须幅='+g.qInnerAmp4.toFixed(2)+' q内基='+g.qInner4.toFixed(1)+' x除子='+g.xDiv4.toFixed(1)
+    +' 圆径='+g.spread4.toFixed(0)+' 拉伸='+g.vlen4.toFixed(0);
+  if(kind===5) return 'f 翼频='+fv.toFixed(2)+' · 频率='+g.bf.toFixed(1)+' 幂='+g.bfPow+' 除子='+g.bfDiv.toFixed(1);
+  if(kind===6) return 'f 骨针='+fv.toFixed(2)+' · 对称 K='+g.raK+' L='+g.raL+' 骨长='+g.raSpike.toFixed(2)+' 阶='+g.raP;
+  if(kind===7) return 'f 波幅='+fv.toFixed(2)+' · 体长='+g.eL.toFixed(1)+' 摆幅='+g.eA.toFixed(2)
+    +' 波数='+g.eW+' 鳍长='+g.eFin.toFixed(2)+' 鳍波='+g.eFinW+' 侧线='+g.eLat.toFixed(2);
+  if(kind===8) return 'f 裁剪='+fv.toFixed(2)+' · 裁剪='+g.tfClip.toFixed(2)
+    +' 除子='+g.tfDiv.toFixed(0)+' 拉伸='+g.tfStretch.toFixed(2)
+    +' · 其余系数照抄 Processing 原版（可用下方参数滑杆调）';
+  if(kind===9) return 'f 总幅='+fv.toFixed(2)+' · 形态='+['花环','流线鱼','双叶蝶','水母'][g.uvForm|0]
+    +' R='+g.uvR.toFixed(0)+' 谐波1='+g.a1.toFixed(2)+'×'+g.k1
+    +' 谐波2='+g.a2.toFixed(2)+'×'+g.k2+' 骨针='+g.uvSpike.toFixed(2)+'K'+g.uvK+' 螺旋='+g.uvTwist.toFixed(1);
+  if(kind===10) return 'f 缩放='+fv.toFixed(2)+' · x='+(USER_FX.length>26?USER_FX.slice(0,26)+'…':USER_FX)
+    +' · y='+(USER_FY.length>26?USER_FY.slice(0,26)+'…':USER_FY)+' · 色相流='+g.fmHue.toFixed(2);
+  if(kind===11) return 'f 时流='+fv.toFixed(2)+' · Δt='+g.nbT.toFixed(3)+'（原版 0.1）· r='+g.nbFreq.toFixed(4)
+    +'（原版 0.0314）· 4 万点反馈链 · 色相流='+g.nbHue.toFixed(2);
+  if(kind===12) return 'f 甩幅='+fv.toFixed(2)+' · d²甩幅='+g.stD2.toFixed(2)+'（原式 1）· 环径='+g.stR.toFixed(0)
+    +' k²系数='+g.stK2.toFixed(2)+' 纵径='+g.stRy.toFixed(0)+' y除='+g.stYdiv.toFixed(0)
+    +' i除='+g.stIdiv.toFixed(1)+' 阈值='+g.stThr.toFixed(1)+' · 其余数字可用「⚙ 公式数字」逐项调';
+  if(kind===13) return 'f 脉动='+fv.toFixed(2)+' · 19sin脉动='+g.svQ2.toFixed(2)+'（原式 19）· 环径='+g.svR.toFixed(0)
+    +' k基='+g.svKBase.toFixed(1)+' k幅='+g.svKAmp.toFixed(1)+' y除='+g.svYdiv.toFixed(0)
+    +' i除='+g.svIdiv.toFixed(1)+' d乘9='+g.svD9.toFixed(1)+' · 其余数字可用「⚙ 公式数字」逐项调';
+  if(kind===14) return 'f 纹理='+fv.toFixed(2)+' · i除='+g.fwIdiv.toFixed(1)+'（原式 7）· 6d横摆='+g.fwC6.toFixed(1)
+    +' d乘39='+g.fwD39.toFixed(0)+' k基='+g.fwKBase.toFixed(1)+' k幅='+g.fwKAmp.toFixed(1)
+    +' y除='+g.fwYdiv.toFixed(0)+' d偏='+g.fwDoff.toFixed(1)+' · 其余数字可用「⚙ 公式数字」逐项调';
+  if(kind===15) return 'f 须幅='+fv.toFixed(2)+' · 须基9='+g.plQ9.toFixed(2)+'（原式 9）· 30cos横摆='+g.plC30.toFixed(0)
+    +' d乘39='+g.plD39.toFixed(0)+' k基='+g.plKBase.toFixed(1)+' k幅='+g.plKAmp.toFixed(1)
+    +' y除='+g.plYdiv.toFixed(0)+' d偏='+g.plDoff.toFixed(1)+' · 其余数字可用「⚙ 公式数字」逐项调';
+  if(kind===16) return 'f 纹理='+fv.toFixed(2)+' · i除='+g.rdIdiv.toFixed(1)+'（原式 7）· 30cos横摆='+g.rdC30.toFixed(0)
+    +' d乘39='+g.rdD39.toFixed(0)+' k基='+g.rdKBase.toFixed(1)+' k幅='+g.rdKAmp.toFixed(1)
+    +' y除='+g.rdYdiv.toFixed(0)+' e偏='+g.rdEoff.toFixed(0)+' d偏='+g.rdDoff.toFixed(1)+' · 其余数字可用「⚙ 公式数字」逐项调';
+  if(kind===17) return 'f 双生='+fv.toFixed(2)+' · 奇偶角='+g.dsOdd9.toFixed(1)+'（原式 9）· 环径='+g.dsQ0.toFixed(0)
+    +' k²除='+g.dsK59.toFixed(0)+' i除='+g.dsIdiv.toFixed(1)+' d²幅='+g.dsD2.toFixed(2)
+    +' y除='+g.dsYdiv.toFixed(0)+' d偏='+g.dsDoff.toFixed(1)+' · 其余数字可用「⚙ 公式数字」逐项调';
+  if(kind===18) return 'f k幅='+fv.toFixed(2)+' · k幅='+g.spKAmp.toFixed(2)+'（原式 5）· 环径='+g.spR79.toFixed(0)
+    +' 纵径='+g.spY89.toFixed(0)+' 7/d幅='+g.spD7.toFixed(1)+' y除='+g.spYdiv.toFixed(0)
+    +' e偏='+g.spEoff.toFixed(0)+' d除='+g.spDdiv.toFixed(2)+' · 其余数字可用「⚙ 公式数字」逐项调';
+  if(kind===19) return 'f 缠卷='+fv.toFixed(2)+' · c里d除='+g.drC2.toFixed(2)+'（原式 2）· 环径='+g.drR79.toFixed(0)
+    +' 纵径='+g.drY89.toFixed(0)+' 7/d幅='+g.drD7.toFixed(1)+' y除='+g.drYdiv.toFixed(0)
+    +' sin⁴t幅='+g.drSinT4.toFixed(2)+' 画布半宽='+g.drHalf.toFixed(0)+' · 其余数字可用「⚙ 公式数字」逐项调';
+  return 'f 卷曲='+fv.toFixed(2)+' · MOD='+(g.m2|0)+' DIV='+g.d2.toFixed(0)+' KX='+g.kx2.toFixed(1)+' QDIV='+g.qd2.toFixed(1);
+}
+/* 面板里的公式是「结构示意」，里面的常量是原版数字。
+   kind 0–7 的系数由种子随机微扰；kind 8–19 在 makeGenes 里全是写死常量，换种子一个数字都不变 ——
+   所以补的那句说明要分两套，否则照着「换种子找变化」去试 13 个物种会白试。 */
+const SEED_KINDS=new Set([0,1,2,3,4,5,6,7]);
+function codeText(i){ return CREATURES[i].code+'\n→ 以上是公式结构；实际生效的数字见「当前基因」一栏'
+  + (SEED_KINDS.has(i) ? '（种子会微扰系数）'
+                       : '（这些数字不随种子变化，换种子形态不变；想改用「⚙ 公式数字」逐项调）'); }
+/* 把当前物种的 f（手动值或基因反推值）同步到滑杆显示；每种生物都显示，标签随物种变 */function syncF(){
+  const row=document.getElementById('fRow');
+  if(!row) return;
+  const fv=(fManual===null?F_SPEC[kind].get(geneF(kind)):fManual);
+  document.querySelector('#fRow label').textContent=F_SPEC[kind].label;
+  document.getElementById('sF').value=Math.max(10,Math.min(900,Math.round(fv*100)));
+  document.getElementById('vF').textContent=fv.toFixed(2);
+}
+/* 动态生成当前物种的「公式数字」滑杆；值来自 gene，拖动写入 pManual */
+function syncParams(){
+  const zone=document.getElementById('paramZone');
+  if(!zone) return;
+  zone.innerHTML='';
+  const g=geneF(kind);
+  for(const p of P_SPEC[kind]){
+    const cur=(pManual[p.k]!==undefined?pManual[p.k]:g[p.k]);
+    const row=document.createElement('div'); row.className='sl';
+    const lab=document.createElement('label'); lab.textContent=p.label;
+    const inp=document.createElement('input'); inp.type='range'; inp.id='pp_'+p.k; lab.htmlFor=inp.id;
+    inp.min=p.min; inp.max=p.max;
+    /* 步长：优先用参数自带的 step（整数形态 / 精细频率），否则按量程自动选 */
+    inp.step=p.step||((p.max-p.min)>40?1:(p.max-p.min)>4?0.1:0.01);
+    const st=+inp.step, dec=st>=1?0:st>=0.1?1:st>=0.01?2:st>=0.001?3:4;   /* 显示位数跟着步长走 */
+    inp.value=cur;
+    const val=document.createElement('span'); val.className='val';
+    val.textContent=cur.toFixed(dec);
+    inp.oninput=()=>{
+      const v=+inp.value; pManual[p.k]=v;
+      val.textContent=v.toFixed(dec);
+      /* 与 f 滑杆控制同一个字段时：f 跟着显示同一个值，两个滑杆不再互相打架 */
+      if(F_SPEC[kind].pk===p.k){ fManual=F_SPEC[kind].get(geneF(kind)); syncF(); }
+      touchState(); recalcFit();
+      document.getElementById('fGenes').textContent=geneText();
+    };
+    row.appendChild(lab); row.appendChild(inp); row.appendChild(val);
+    zone.appendChild(row);
+  }
+}
+/* 只同步「公式数字」里某一条滑杆的显示（拖 f 时用），避免整片重建 */
+function syncParamOne(pk,val){
+  const inp=document.getElementById('pp_'+pk); if(!inp) return;
+  const st=+inp.step, dec=st>=1?0:st>=0.1?1:st>=0.01?2:st>=0.001?3:4;
+  inp.value=val;
+  const lab=inp.parentNode && inp.parentNode.querySelector('.val');
+  if(lab) lab.textContent=(+val).toFixed(dec);
+}
+/* 创造模式面板：按物种显示预设/公式工具/提示 */
+function syncCreatorZone(){
+  const z=document.getElementById('creatorZone');
+  if(!z) return;
+  z.style.display=(kind===9||kind===10)?'flex':'none';
+  document.getElementById('uvPresets').style.display=(kind===9)?'flex':'none';
+  document.getElementById('formulaTools').style.display=(kind===10)?'flex':'none';
+  document.getElementById('creatorHint').textContent = kind===9
+    ? '万能生物：点预设起步，再用「⚙ 公式数字」调 20 个系数自由造物。'
+    : '自定义公式：写 x/y 两个表达式 → 应用。变量 u v t，函数白名单；形态完全由你决定。';
+}
+/* 单个粒子：原始公式 → RLX/RLY（原始单位）+ RLU（亮度） */
+let RLX=0,RLY=0,RLU=0,RLC=0;
+/* RLHIDE：这一点的原始坐标落在「原式画布」之外。
+   原式靠 createCanvas(400,400) 把飞出去的点裁掉，这里等价：隐藏、不进包围盒、不推进弹簧。
+   目前只有 kind=19 棘龙会置位（分母 99sin(e/2)+1 会过零）；其余物种恒为 false。 */
+let RLHIDE=false;
+function rawPoint(k,i,T){
+  RLHIDE=false;
+  /* 迭代星云是顺序反馈链，只能走 nebPoint；落到下面的 else 会被当成迷幻鱼画出来且不报错 */
+  if(k===11) throw new Error('迭代星云必须走 nebPoint（顺序反馈链），不能按独立粒子调用 rawPoint');
+  const g=geneF(k);
+  if(k===0){
+    const x=i%g.m0, y=i/g.d0;
+    const kk=5*Math.cos(x/g.kx0)*Math.cos(y/g.ky0);
+    const e=y/g.e0-g.eo0;
+    const d=(kk*kk+e*e)/g.den0+4;
+    const at=Math.atan2(e,kk);
+    const q=60-g.wave0*Math.sin(at*e)+kk*(3+4/d*Math.sin(d*d-2*T));
+    const c=d/2+e/g.cdiv0-T/18;
+    RLX=q*Math.sin(c); RLY=(q+g.pull0*d)*Math.cos(c);
+    RLU=0.55+0.45*Math.abs(Math.sin(d*d-2*T));
+  } else if(k===1){
+    const x=i%g.m1, y=i/g.d1;
+    const kk=x/g.kx1-g.ko1, e=y/g.kx1-g.ko1;
+    const o=(kk*kk+e*e)/g.od1;
+    const d=0.5+g.dd1*Math.cos(o);
+    RLX=x+d*kk*Math.sin(2*d+o+T)+e*Math.cos(e+T);
+    RLY=135*o-y/4-6*d*Math.cos(3*d+9*o+T);
+    const inten=d*Math.sin(kk)*Math.sin(4*T+e);
+    RLU=Math.min(1,inten*inten*3);
+  } else if(k===2){
+    const x=i%g.m2, y=i/g.d2;
+    const kk=x/g.kx2-g.ko2;
+    const d=Math.cos(kk/2)+Math.sin(y/3)-0.5;
+    const q=x/g.qd2+60+d*kk*(1+Math.cos(4*d-2*T+y/14));
+    const c=y*d/169-T/8+d/9;
+    RLX=0.7*q*Math.cos(c)+60*Math.sin(3*T/32+c/4);
+    RLY=0.7*(q+59)*Math.sin(c);
+    RLU=0.5+0.5*Math.abs(Math.sin(c*2+T));
+  } else if(k===3){
+    /* 旧变体长须水母：保留原样（用户喜欢的螺旋须），不要动 */
+    const x=i%g.m3, y=i/g.d3;
+    const kk=(4+3*Math.sin(2*y-T))*Math.cos(x/g.xd3);
+    const e=y/8-13;
+    const dd=Math.sqrt(kk*kk+e*e);
+    const q=g.q3*Math.sin(kk)+0.31*kk+Math.sin(y/25)*kk*(9+4*Math.sin(9*e-5*dd+2*T));
+    const c=4*dd-T;
+    RLX=2*q+g.spread3*Math.cos(c);
+    RLY=2*q*Math.sin(c)-g.vlen3*dd;
+    RLU=0.5+0.5*Math.abs(Math.sin(9*e-5*dd+2*T));
+    RLC=((y*0.0075 + 0.14*Math.sin(kk*2+c*0.5) + T*0.012)%1+1)%1;
+  } else if(k===4){
+    /* 长须水母·原公式：系数默认严格照抄截图，参数滑杆可逐项调 */
+    const x=i%200, y=i/200;
+    const kk=(g.kBase4+g.kAmp4*Math.sin(2*y-T))*Math.cos(x/g.xDiv4);
+    const e=y/8-13;
+    const dd=Math.sqrt(kk*kk+e*e);
+    /* 原式的 f 不再挂滑杆（权重太小），保持种子值；f 滑杆现在驱动 kAmp4 */
+    const f4=g.f4;
+    /* 0.3f/kk 在 kk→0 时会炸出几万单位的离群点，自动适配会把整只生物缩成一个点。
+       默认系数下 |kk| 最小约 0.0154，阈值取 0.01 → 默认画面完全不变，只在滑杆极值下兜底（同 kind 8 的做法） */
+    const ksafe=(Math.abs(kk)<0.01?(kk<0?-0.01:0.01):kk);
+    const q=g.qAmp4*Math.sin(2*kk)+0.3*f4/ksafe
+      +Math.sin(y/25)*kk*(g.qInner4+g.qInnerAmp4*Math.sin(9*e-3*dd+2*T));
+    const c=dd-T;
+    RLX=2*q+g.spread4*Math.cos(c);
+    RLY=2*q*Math.sin(c)+g.vlen4*dd;
+    RLU=0.28+0.72*Math.abs(Math.sin(9*e-3*dd+2*T));
+    RLC=((y*0.0055 + x*0.0022 + 0.16*Math.sin(kk*1.7+c*0.35) + T*0.012)%1+1)%1;
+  } else if(k===5){
+    /* 蝴蝶曲线 Temple H. Fay：r = e^cos t − 2cos(bf·t) + sin^bfPow(t/bfDiv) */
+    const t=24*Math.PI*(i/40000);
+    const r=Math.exp(Math.cos(t))-2*Math.cos(g.bf*t)+Math.pow(Math.sin(t/g.bfDiv),g.bfPow)
+      + g.bfTw*Math.sin(3*t+T*0.4);
+    RLX=g.bfR*r*Math.sin(t); RLY=-g.bfR*r*Math.cos(t);
+    RLU=0.30+0.70*Math.min(1,Math.abs(r)/4.5);
+    RLC=((t/(24*Math.PI))+0.5*Math.sin(2*t+T*0.3)+1)%1;
+  } else if(k===6){
+    /* 放射虫·曼陀罗：径向对称 + 骨针 + 层壳 */
+    const theta=2*Math.PI*(i%240)/240, s=Math.floor((i%40000)/240)/167;
+    const bone=Math.pow(Math.abs(Math.sin(g.raK*theta/2)),g.raP);
+    let r=g.raR*(0.12+0.88*s)*(1+g.raA*Math.cos(g.raK*theta)+g.raB*Math.cos(g.raL*theta-T));
+    r+=bone*g.raSpike*g.raR*0.62*s + s*g.raShell*g.raR*0.30;
+    RLX=r*Math.cos(theta); RLY=r*Math.sin(theta);
+    RLU=0.24+0.76*(0.45+0.55*Math.cos(g.raK*theta)*0.5+0.5);
+    RLC=(s+0.16*Math.cos(g.raK*theta)+1)%1;
+  } else if(k===7){
+    /* 鳗鱼：正弦行波 + 背/腹鳍波形轮廓 + 侧线亮线。300×200=60000 粒子 */
+    const u=(i%300)/299, v=(Math.floor(i/300)%200)/199*2-1;
+    const av=Math.abs(v);
+    const env=(0.38+0.62*Math.pow(Math.sin(Math.PI*Math.min(0.999,u+0.001)),0.6))*(1-0.86*u);
+    const w=g.eT*env*2.4;
+    const wave=g.eA*Math.sin(2*Math.PI*g.eW*u-3*T)*Math.pow(u,1.3);
+    const slope=g.eA*2*Math.PI*g.eW*Math.cos(2*Math.PI*g.eW*u-3*T)*Math.pow(u,1.3);
+    const nx=-slope*0.10, ny=1, nl=Math.hypot(nx,ny);
+    /* 背鳍(v>0)/腹鳍(v<0)：边缘粒子沿法线外伸，高度随体轴按 eFinW 段波纹起伏 */
+    const finPhase=2*Math.PI*g.eFinW*u-1.6*T+(v>0?0:Math.PI);
+    const finWave=0.55+0.45*Math.sin(finPhase);
+    const finExt=g.eFin*finWave*Math.pow(av,4)*Math.sin(Math.PI*u)*2.4;
+    const lateral=v*w + (v>0?1:-1)*finExt;
+    RLX=(u-0.5)*g.eL*14 + lateral*20*nx/nl;
+    RLY=wave*14 + lateral*20*ny/nl;
+    /* 侧线：v≈0 沿线提亮成细亮线；鳍缘也稍提亮勾出轮廓 */
+    const latGlow=Math.exp(-Math.pow(v/g.eLat,2));
+    const finGlow=Math.pow(av,6)*finWave*0.35;
+    RLU=Math.min(1, 0.26+0.62*(1-av*0.65)+0.55*latGlow+finGlow);
+    RLC=(((1-u)*0.7 + 0.12*Math.sin(3*T+u*4))%1+1)%1;
+  } else if(k===9){
+    /* 万能生物：4 种骨架形态共享同一组谐波系数，预设可画出完全不同的生物 */
+    const u=(i%400)/399;                     /* 沿身体 0..1 */
+    const v=(Math.floor(i/400)%100)/99*2-1;  /* 横向 −1..1 */
+    const amp=g.uvAmp;
+    const harm=ph=>amp*(g.a1*Math.sin(g.k1*ph+g.p1+T*g.s1)
+      + g.a2*Math.sin(g.k2*ph+g.p2+T*g.s2)
+      + g.a3*Math.sin(g.k3*ph+g.p3+T*g.s3));
+    const form=g.uvForm|0;
+    if(form===1){
+      /* 🐟 流线鱼：沿 x 拉长成纺锤，y 由谐波包络摆动，头尾尖 */
+      const env=Math.pow(Math.sin(Math.PI*Math.min(.999,u+.001)),0.7);
+      const w=g.uvR*0.62*env*(1+harm(u*2*Math.PI)*0.45);
+      RLX=(u-0.5)*g.uvR*3.4;
+      RLY=v*w + harm(u*2*Math.PI)*g.uvR*0.30*env;
+      RLU=Math.min(1,0.32+0.68*(1-Math.abs(v)*0.55));
+    } else if(form===2){
+      /* 🦋 双叶蝶：李萨如交叉，x/y 走不同频率 → 8 字/蝶翼 */
+      const th=2*Math.PI*u;
+      const rr=g.uvR*(1+harm(th)*0.6)*(1+0.15*v);
+      RLX=rr*Math.sin(g.k1*th+g.p1+T*g.s1*0.3);
+      RLY=rr*Math.sin(g.k2*th+g.p2+T*g.s2*0.3)*0.8;
+      RLU=Math.min(1,0.38+0.62*Math.abs(Math.sin(th*2)));
+    } else if(form===3){
+      /* 🪼 水母：u<0.55 画伞盖（半圆），u≥0.55 画下垂触须 */
+      if(u<0.55){
+        const a=(u/0.55)*Math.PI;                 /* 0..π 上半伞 */
+        const rr=g.uvR*(1+harm(a)*0.5);
+        RLX=rr*Math.cos(a)+v*g.uvR*0.06;
+        RLY=-rr*Math.sin(a)*0.72;
+        RLU=Math.min(1,0.55+0.45*(1-v*v));
+      } else {
+        const q=(u-0.55)/0.45;                    /* 0..1 触须 */
+        const strand=Math.round(v*2);             /* −2..2 五根须 */
+        RLX=strand*g.uvR*0.30 + harm(q*4+strand)*g.uvR*0.18;
+        RLY=g.uvR*0.10 + q*g.uvR*2.3 + v*g.uvR*0.05;
+        RLU=Math.min(1,0.35+0.5*(1-q*0.6));
+      }
+    } else {
+      /* 🌸 花环：原极坐标叠加 + 骨针 + 螺旋 + 锥度 */
+      const theta=2*Math.PI*u + g.uvTwist*u;
+      let r=g.uvR*(1 + harm(theta));
+      if(g.uvK>0.01) r += g.uvSpike*g.uvR*Math.pow(Math.abs(Math.sin(g.uvK*theta/2)),g.uvPow);
+      r*=Math.pow(u+0.05, g.uvTip);
+      r+=v*g.uvR*0.16;
+      RLX=r*Math.cos(theta); RLY=r*Math.sin(theta);
+      RLU=Math.min(1,0.45+0.55*Math.abs(Math.sin(g.k1*theta+g.p1+T*g.s1)));
+    }
+    RLC=((u*1.3 + v*0.08 + T*0.05)%1+1)%1;
+  } else if(k===10){
+    /* 自定义公式：玩家写的 x=fx(u,v,t), y=fy(u,v,t)，经安全解析器编译后逐点求值 */
+    const env={u:(i%200)/199, v:(Math.floor(i/200)%100)/99*2-1, t:T};
+    for(let j=0;j<AUX_STEPS.length;j++){ const s=AUX_STEPS[j]; env[s.name]=s.fn(env); }
+    let x=FN_X(env), y=FN_Y(env);
+    if(!isFinite(x)) x=0; if(!isFinite(y)) y=0;
+    const sc=g.fmScale;
+    RLX=x*sc; RLY=y*sc;
+    RLU=Math.min(1,0.42+0.58*(1-Math.abs(env.v)*0.6));
+    RLC=((env.u*0.9 + g.fmHue*T*0.03)%1+1)%1;
+  } else if(k===12){
+    /* 丝带（@yuruyurau 10/17 原公式，逐字还原）：
+       y = i/898 ; k = ((y>9 ? 4 : 8−y) + sin y)·cos(i/7) ; e = y/5 − 9 ; d = √(k²+e²) − 4
+       c = d/2 − t/4 ; X = (89 + 2k²)·sin c
+       Y = 79cos c + d²·sin(3t − 2d) + 6sin(3k) + (y/19)·k·e·(1 − sin(3e − 2d))
+       原式画在 400×400 画布并带 +200 的居中偏移；这里交给自动居中（fitCX/fitCY），形状不变。
+       每个粒子互相独立（没有反馈），所以照常走 rawPoint + 抽样包围盒这条路。 */
+    const y=i/g.stYdiv;
+    const kk=((y>g.stThr?g.stKhi:(g.stKlo-y))+Math.sin(y))*Math.cos(i/g.stIdiv);
+    const e=y/g.stEdiv-g.stEoff;
+    const d=Math.sqrt(kk*kk+e*e)-g.stDoff;
+    const c=d/2-T/g.stT4;
+    RLX=(g.stR+kk*kk*g.stK2)*Math.sin(c);
+    RLY=g.stRy*Math.cos(c)+d*d*g.stD2*Math.sin(g.stT3*T-2*d)+g.stK3*Math.sin(3*kk)
+      +(y/g.stY19)*kk*e*(1-Math.sin(3*e-2*d));
+    RLU=0.38+0.62*Math.min(1,Math.abs(Math.sin(g.stT3*T-2*d)));   /* 亮度跟着 d² 那一项的摆动走 */
+    RLC=((y*0.045+0.08*Math.sin(kk*1.3)+T*0.01)%1+1)%1;
+  } else if(k===13){
+    /* 旋臂（@yuruyurau 10/14 原公式，逐字还原）：
+       y = i/885 ; k = (5 + 4sin(y+4))·cos(i/7) ; e = y/5 − 8 ; d = √(k²+e²) − sin(2t − k²/9)
+       q = 3sin(2k) + 19sin(3t − d) + (k·y/12)·(5 + sin(6e − 5d)) + 90 ; c = d/2 − t
+       X = q·sin c + 200 ; Y = q·cos c + 9d + 150
+       原式的 +200 / +150 偏移交给自动居中（fitCX/fitCY），形状不变。
+       粒子互相独立（无反馈），照常走 rawPoint + 抽样包围盒。 */
+    const y=i/g.svYdiv;
+    const kk=(g.svKBase+g.svKAmp*Math.sin(y+g.svKPh))*Math.cos(i/g.svIdiv);
+    const e=y/g.svEdiv-g.svEoff;
+    const d=Math.sqrt(kk*kk+e*e)-Math.sin(g.svT2*T-kk*kk/g.svK9);
+    const q=g.svQ1*Math.sin(2*kk)+g.svQ2*Math.sin(g.svT3*T-d)
+      +(kk*y/g.svY12)*(g.svQ3+Math.sin(g.svE6*e-g.svD5*d))+g.svR;
+    const c=d/2-T;
+    RLX=q*Math.sin(c);
+    RLY=q*Math.cos(c)+d*g.svD9;
+    RLU=0.36+0.64*Math.min(1,Math.abs(Math.sin(g.svT3*T-d)));   /* 亮度跟着半径脉动那一项走 */
+    RLC=((y*0.04+0.1*Math.sin(kk)+T*0.008)%1+1)%1;
+  } else if(k===14){
+    /* 羽须（@yuruyurau 原公式，逐字还原）：
+       y = i/885 ; k = (5 + 3sin(y+4))·cos(i/7) ; e = y/5 − 9
+       d = √(k²+e²) − 2.8 + sin(t − k²/9)
+       q = 3sin(2k) + (k·y/25)·(2.5d + 2sin(6e − 5d + 3t)) ; c = d − t
+       X = q + 6d·cos(c) + 200 ; Y = q·sin(c) + 39d
+       原式的 +200 偏移交给自动居中（fitCX/fitCY），形状不变。
+       粒子互相独立（无反馈），照常走 rawPoint + 抽样包围盒。 */
+    const y=i/g.fwYdiv;
+    const kk=(g.fwKBase+g.fwKAmp*Math.sin(y+g.fwKPh))*Math.cos(i/g.fwIdiv);
+    const e=y/g.fwEdiv-g.fwEoff;
+    const d=Math.sqrt(kk*kk+e*e)-g.fwDoff+Math.sin(g.fwT1*T-kk*kk/g.fwK9);
+    const q=g.fwQ1*Math.sin(2*kk)+(kk*y/g.fwY25)*(d*g.fwD25+g.fwS2*Math.sin(g.fwE6*e-g.fwD5*d+g.fwT3*T));
+    const c=d-T;
+    RLX=q+g.fwC6*d*Math.cos(c);
+    RLY=q*Math.sin(c)+d*g.fwD39;
+    RLU=0.36+0.64*Math.min(1,Math.abs(Math.sin(g.fwE6*e-g.fwD5*d+g.fwT3*T)));   /* 亮度跟着 2sin(6e−5d+3t) 那一项走 */
+    RLC=((y*0.04+0.1*Math.sin(kk)+T*0.008)%1+1)%1;
+  } else if(k===15){
+    /* 飘羽（@yuruyurau 10/4 原公式，逐字还原）：
+       y = i/885 ; k = (5 + 3sin(y+4))·cos(i/7) ; e = y/5 − 9
+       d = √(k²+e²) − 2.8 + sin(3t − k²/8)
+       q = 3sin(2k) + (k·y/25)·(9 + 2sin(6e − 5d + 6t)) ; c = d − t
+       X = q + 30cos(c) + 200 ; Y = q·sin(c) + 39d
+       和羽须同族，区别在：X 的横摆是常数 30（不乘 d）、q 的内层是 9+2sin（不是 2.5d+2sin）、
+       d 里是 sin(3t−k²/8)。原式 +200 偏移交给自动居中，形状不变。
+       粒子互相独立（无反馈），照常走 rawPoint + 抽样包围盒。 */
+    const y=i/g.plYdiv;
+    const kk=(g.plKBase+g.plKAmp*Math.sin(y+g.plKPh))*Math.cos(i/g.plIdiv);
+    const e=y/g.plEdiv-g.plEoff;
+    const d=Math.sqrt(kk*kk+e*e)-g.plDoff+Math.sin(g.plT3*T-kk*kk/g.plK8);
+    const q=g.plQ1*Math.sin(2*kk)+(kk*y/g.plY25)*(g.plQ9+g.plS2*Math.sin(g.plE6*e-g.plD5*d+g.plT6*T));
+    const c=d-T;
+    RLX=q+g.plC30*Math.cos(c);
+    RLY=q*Math.sin(c)+d*g.plD39;
+    RLU=0.36+0.64*Math.min(1,Math.abs(Math.sin(g.plE6*e-g.plD5*d+g.plT6*T)));   /* 亮度跟着 2sin(6e−5d+6t) 那一项走 */
+    RLC=((y*0.04+0.1*Math.sin(kk)+T*0.008)%1+1)%1;
+  } else if(k===16){
+    /* 芦羽（@yuruyurau 原公式，逐字还原）：
+       y = i/885 ; k = (6 + 3sin(y+4))·cos(i/7) ; e = y/5 − 13
+       d = √(k²+e²) − 6.6                      ← d 里没有任何时间项
+       q = 3sin(2k) + (k·y/25)·(9 + 2sin(6e − 5d + 2t)) ; c = d − t
+       X = q + 30cos(c) + 200 ; Y = q·sin(c) + 39d
+       和飘羽同族，区别在：k 基值 6（不是 5）、e 偏 13（不是 9）、d 只减 6.6 不加 sin 项、
+       q 内层的时间是 2t（不是 6t）、原式 stroke(255,96) 更亮、t 每帧 +π/120（快 4 倍）。
+       原式 +200 偏移交给自动居中，形状不变。
+       粒子互相独立（无反馈），照常走 rawPoint + 抽样包围盒。 */
+    const y=i/g.rdYdiv;
+    const kk=(g.rdKBase+g.rdKAmp*Math.sin(y+g.rdKPh))*Math.cos(i/g.rdIdiv);
+    const e=y/g.rdEdiv-g.rdEoff;
+    const d=Math.sqrt(kk*kk+e*e)-g.rdDoff;
+    const q=g.rdQ1*Math.sin(2*kk)+(kk*y/g.rdY25)*(g.rdQ9+g.rdS2*Math.sin(g.rdE6*e-g.rdD5*d+g.rdT2*T));
+    const c=d-T;
+    RLX=q+g.rdC30*Math.cos(c);
+    RLY=q*Math.sin(c)+d*g.rdD39;
+    RLU=0.36+0.64*Math.min(1,Math.abs(Math.sin(g.rdE6*e-g.rdD5*d+g.rdT2*T)));   /* 亮度跟着 2sin(6e−5d+2t) 那一项走 */
+    RLC=((y*0.04+0.1*Math.sin(kk)+T*0.008)%1+1)%1;
+  } else if(k===17){
+    /* 双生（@yuruyurau 原公式，逐字还原）：
+       y = i/638 ; k = (4 + cos y)·sin(i/7) + 1e-4 ; e = y/6 − 9
+       d = √(k²+e²) − 3
+       q = 99 + 3sin(3k) − d²·sin(t − d) + (y/13)·k·(e + sin(d² − 3t))
+       c = d/3 − t/4 + (i%2)·9 + k²/59
+       X = q·sin(c) + 200 ; Y = q·cos(c) + 200
+       奇数 i 与偶数 i 的 c 差 9 弧度 → 整只生物分成两族（两片翼），这是它区别于其他物种的关键。
+       原式 +200 偏移交给自动居中，形状不变。
+       粒子互相独立（无反馈），照常走 rawPoint + 抽样包围盒。 */
+    const y=i/g.dsYdiv;
+    const kk=(g.dsKBase+Math.cos(y))*Math.sin(i/g.dsIdiv)+1e-4;
+    const e=y/g.dsEdiv-g.dsEoff;
+    const d=Math.sqrt(kk*kk+e*e)-g.dsDoff;
+    const q=g.dsQ0+g.dsQ1*Math.sin(kk*g.dsK3)-g.dsD2*d*d*Math.sin(g.dsT1*T-d)
+      +y/g.dsY13*kk*(e+Math.sin(d*d-g.dsT3*T));
+    const c=d/g.dsCdiv3-T/g.dsT4+(i%2)*g.dsOdd9+kk*kk/g.dsK59;
+    RLX=q*Math.sin(c);
+    RLY=q*Math.cos(c);
+    RLU=0.36+0.64*Math.min(1,Math.abs(Math.sin(d*d-g.dsT3*T)));   /* 亮度跟着 sin(d²−3t) 那一项走 */
+    RLC=((y*0.04+0.1*Math.sin(kk)+T*0.008)%1+1)%1;
+  } else if(k===18){
+    /* 骨刺（@yuruyurau 8/23 原公式，逐字还原）：
+       y = i/254 ; k = 5cos(9y) ; e = y − 35 ; d = √(k²+e²)/2.5 ; c = d/3 − t
+       X = (79 + k² + 4d)·sin(c) + 200
+       Y = 89sin(c/2) + 7/d·sin(2k) + (y/44)·k·e + 3d·sin(9t − 2d + sin(t)/0.6³) + 200
+       7/d 在 d→0 时会炸出很长的刺：原式靠 400×400 画布把飞出去的点裁掉，这里等价裁剪。
+       默认系数下 d 最小约 0.043，阈值取 0.02 → 默认画面完全不变，只在滑杆极值下兜底。
+       原式 +200 偏移交给自动居中，形状不变。
+       粒子互相独立（无反馈），照常走 rawPoint + 抽样包围盒。 */
+    const y=i/g.spYdiv;
+    const kk=g.spKAmp*Math.cos(y*g.spK9);
+    const e=y-g.spEoff;
+    const d=Math.sqrt(kk*kk+e*e)/g.spDdiv;          /* d 恒 ≥ 0 */
+    const dsafe=(d<0.02?0.02:d);
+    const c=d/g.spC3-T;
+    RLX=(g.spR79+kk*kk*g.spK2+d*g.spD4)*Math.sin(c);
+    RLY=g.spY89*Math.sin(c/2)+g.spD7/dsafe*Math.sin(kk*g.spK2s)
+      +y/g.spY44*kk*e+g.spD3*d*Math.sin(g.spT9*T-d*g.spD2+Math.sin(T)/g.spPow);
+    RLU=0.36+0.64*Math.min(1,Math.abs(Math.sin(g.spT9*T-d*g.spD2+Math.sin(T)/g.spPow)));   /* 亮度跟着 3d·sin(9t−2d+…) 那一项走 */
+    RLC=((y*0.04+0.1*Math.sin(kk)+T*0.008)%1+1)%1;
+  } else if(k===19){
+    /* 棘龙（@yuruyurau 推文原公式，逐字还原）：
+       y = i/254 ; k = 5cos(9y) ; e = y/2 − 15
+       d = √(k²+e²)/3 + sin⁴(t) ; c = d/2 − t
+       X = (79 + k²)·sin(c) + 200
+       Y = 89sin(c/2) + 7/d·sin(2k) + y/(y<6 ? 7 : 99sin(e/2)+1)·k·e + d³/6·sin(9t − 2d) + 200
+       两处要兜底：
+       ① 7/d：d 恒 ≥0，T=0 时 sin⁴t=0，d 最小约 0.032 → 阈值取 0.02，默认画面完全不变，只在滑杆极值下兜底；
+       ② 分母 99sin(e/2)+1 会真的过零（i≈4438 附近），那几点 Y 会飞到 ±1 万：原式靠 400×400 画布裁掉，
+          这里等价裁剪 → 落在 ±drHalf（原式 200）之外的点置 RLHIDE，不画也不进包围盒。
+          默认约 41/10000 个点被裁掉，与原式画布裁剪一致。
+       原式 +200 偏移交给自动居中，形状不变。
+       粒子互相独立（无反馈），照常走 rawPoint + 抽样包围盒。 */
+    const y=i/g.drYdiv;
+    const kk=g.drKAmp*Math.cos(y*g.drK9);
+    const e=y/g.drEdiv-g.drEoff;
+    const d=Math.sqrt(kk*kk+e*e)/g.drDdiv+g.drSinT4*Math.pow(Math.sin(T),4);   /* d 恒 ≥ 0 */
+    const dsafe=(d<0.02?0.02:d);
+    const c=d/g.drC2-T;
+    const den=(y<g.drYthr?g.drLow7:(g.drDen99*Math.sin(e/2)+g.drDenOff));
+    RLX=(g.drR79+kk*kk*g.drK2)*Math.sin(c);
+    RLY=g.drY89*Math.sin(c/2)+g.drD7/dsafe*Math.sin(kk*g.drK2s)
+      +y/den*kk*e+d*d*d/g.drD3div*Math.sin(g.drT9*T-d*g.drD2);
+    /* 原式 400×400 画布裁剪：|x|>200 或 |y|>200 的点不画。写成取反，NaN / ±Infinity 也算「在外面」 */
+    if(!(Math.abs(RLX)<=g.drHalf && Math.abs(RLY)<=g.drHalf)) RLHIDE=true;
+    RLU=0.36+0.64*Math.min(1,Math.abs(Math.sin(g.drT9*T-d*g.drD2)));   /* 亮度跟着 d³·sin(9t−2d) 那一项走 */
+    RLC=((y*0.04+0.1*Math.sin(kk)+T*0.008)%1+1)%1;
+  } else {
+    /* 迷幻鱼·脊柱：Processing 原版公式，每个数字都可用参数滑杆调（默认=原版） */
+    const x=i, y=i/g.tfDiv;
+    const kk=(g.tfKBase+g.tfKAmp*Math.sin(g.tfYmulti*y-T))*Math.cos(x/g.tfXdiv);
+    const e=y/g.tfEDiv-g.tfEOff;
+    const dd=Math.sqrt(kk*kk+e*e);
+    /* 0.3/k 在 k→0 时会爆炸；原版画布 400×400 把飞出的点裁掉了，这里等价裁剪 */
+    const ksafe=(Math.abs(kk)<g.tfClip?(kk<0?-g.tfClip:g.tfClip):kk);
+    const q=g.tfQAmp*Math.sin(2*kk)+0.3/ksafe
+      + Math.sin(y/g.tfQdiv)*kk*(g.tfInnerBase+g.tfInnerAmp*Math.sin(g.tfE9*e-g.tfD3*dd+g.tfT2*T));
+    const c=dd-T;
+    RLX=q+g.tfCircle*Math.cos(c)+g.tfXoff;
+    RLY=q*Math.sin(c)+g.tfD39*dd*g.tfStretch-g.tfYoff;
+    RLU=0.38+0.62*Math.min(1,Math.abs(q)/9);
+    RLC=(0.06+0.05*Math.sin(c*0.5))%1;
+  }
+}
+/* 抽样算包围盒 → 自动居中与适配尺寸 */
+/* 数量滑杆：把第 n 个粒子（0..NP-1）均匀映射回整个 0..full 区间 —— 等步长抽稀。
+   原来直接用 i=NP-n，调低数量时只剩「前半截」身体（截断采样），看起来是缺一块而不是变稀。
+   NP=full 时 idxOf(n)=NP-n，与原来完全一致；NP 越小步长越大，但覆盖范围不变。 */
+function idxOf(n,NP,full){ return Math.max(1,Math.round((NP-n)*full/NP)); }
+function recalcFit(){
+  anchorHeadLock=false;   /* 换物种/换种子/调参/改窗口：形态变了，头端重新选一次 */
+  /* 迭代星云：u,v 理论范围恒为 ±2 → 坐标 ±200，包围盒固定。
+     不能抽样跑链（抽样点不连续会算出错误的 x,y 状态），也不该重置跨帧状态。 */
+  if(kind===11){ fitCX=0; fitCY=0; fitW=400; fitH=400;
+    fitScale=Math.min(W*0.68/400,H*0.86/400)*SCL/1.4;
+    snapAnchor(); return; }
+  /* 自定义反馈公式（用了 px/py）：抽样跑链会算出错误的状态（跳点=跳状态），
+     只能正序整条跑一遍拿真实包围盒；跑完把链归零，画面从初态重新开始 */
+  if(kind===10 && FB_ON){
+    const cr=CREATURES[kind], NP=Math.min(cr.n,(cr.n*NUMn)|0), g=geneF(10);
+    let a=1e9,b=-1e9,c=1e9,d=-1e9, ok=0;
+    fbReset();
+    anchorE1ok=false; anchorEnok=false;
+    for(let n=0;n<NP;n++){
+      fbPoint(n,t,g);
+      if(!isFinite(RLX)||!isFinite(RLY)) continue;
+      if(!ok){ anchorE1x=RLX; anchorE1y=RLY; anchorE1ok=true; }   /* 链的第一个有效点 = 头候选 */
+      anchorEnx=RLX; anchorEny=RLY; anchorEnok=true;              /* 链的最后一个有效点 = 尾候选 */
+      ok++; if(RLX<a)a=RLX; if(RLX>b)b=RLX;
+      if(RLY<c)c=RLY; if(RLY>d)d=RLY;
+    }
+    fbReset();
+    if(!ok) return;
+    fitCX=(a+b)/2; fitCY=(c+d)/2;
+    const w=Math.max(1,b-a), h=Math.max(1,d-c);
+    fitW=w; fitH=h;
+    fitScale=Math.min(W*0.68/w, H*0.86/h)*SCL/1.4*g.fmScale;   /* 缩放在适配之后再生效（kind=10） */
+    anchorMode=anchorModeOf(kind); pickAnchorEnd();
+    return;
+  }
+  const cr=CREATURES[kind], NP=Math.min(cr.n,(cr.n*NUMn)|0);
+  let a=1e9,b=-1e9,c=1e9,d=-1e9, ok=0;
+  const step=Math.max(1,Math.floor(NP/4000));
+  for(let n=0;n<NP;n+=step){
+    rawPoint(kind,idxOf(n,NP,cr.n),t);
+    /* 跳过 ±Infinity / NaN：一个坏点就会把 fitCX 算成 ±Inf、fitScale 归零，整只生物塌成一个点且弹簧永久 NaN */
+    if(!isFinite(RLX)||!isFinite(RLY)) continue;
+    if(RLHIDE) continue;                             /* 被原式画布裁掉的点：不进包围盒 */
+    ok++; if(RLX<a)a=RLX; if(RLX>b)b=RLX;
+    if(RLY<c)c=RLY; if(RLY>d)d=RLY;
+  }
+  if(!ok) return;                               /* 全是坏点：保留上一次的适配结果 */
+  fitCX=(a+b)/2; fitCY=(c+d)/2;
+  const w=Math.max(1,b-a), h=Math.max(1,d-c);
+  fitW=w; fitH=h;
+  const hh=(kind===3||kind===4||kind>=7)?0.86:(kind===5||kind===6?0.80:0.72);
+  fitScale=Math.min(W*0.68/w, H*hh/h)*SCL/1.4;
+  if(kind===10) fitScale*=geneF(10).fmScale;                 /* 自定义公式的缩放在适配之后再生效，否则会被包围盒归一化抵消 */
+  snapAnchor();
+}
+/* ---- 物种专属滑杆预设：迭代星云按用户指定的一组数值起步 ----
+   其余物种只把数量复位到 100%，维持原行为。 ---- */
+const KIND_SLIDERS={11:{num:100,dot:98,f:5.79,scl:121,spd:3}};
+function applySliderPreset(k){
+  const p=KIND_SLIDERS[k];
+  const num=p?p.num:100, dot=p?p.dot:30, scl=p?p.scl:140, spd=p?p.spd:150;
+  NUMn=num/100; DOT=dot/100; SCL=scl/100; SPD=spd/100; fManual=p?p.f:null;
+  const set=(id,vid,val,txt)=>{ const el=document.getElementById(id); if(el) el.value=val;
+    const out=document.getElementById(vid); if(out) out.textContent=txt; };
+  set('sNum','vNum',num,num+'%');
+  set('sDot','vDot',dot,(dot/100).toFixed(2)+'×');
+  set('sScl','vScl',scl,(scl/100).toFixed(2));
+  set('sSpd','vSpd',spd,(spd/100).toFixed(2)+'×');
+  if(p) set('sF','vF',Math.round(p.f*100),p.f.toFixed(2));
+}
+/* 换物种 / 换种子后把身体放回画面正中：跟随点 jf 对应头，所以要减去「身体中心 − 头」这段偏移 */
+function centerBody(){
+  snapAnchor(); anchorX=anchorTX; anchorY=anchorTY;
+  jf.x=W/2-(fitCX-anchorX)*fitScale; jf.y=H/2-(fitCY-anchorY)*fitScale;
+  target.x=jf.x; target.y=jf.y;
+  jf.vx=0; jf.vy=0; jf.angle=0;
+}
+function newSeed(seed){
+  SEED=(seed===undefined ? (Math.random()*99999999|0) : seed)>>>0;
+  GENE=makeGenes(SEED);
+  t=(kind===0?GENE.phase:(kind===3?GENE.ph3:t));
+  fManual=null; pManual={};
+  applySliderPreset(kind);   /* 换种子时星云回到指定预设 */
+  touchState();
+  if(kind===11) nebReset();                          /* 换生命 = 换一个初态，星云反馈链归零 */
+  fbReset();                                         /* 自定义反馈公式的链同样归零 */
+  recalcFit();
+  centerBody();
+  document.getElementById('stS').textContent=SEED;
+  document.getElementById('fGenes').textContent=geneText();
+  syncF(); syncParams();
+  try{
+    /* 换种子会复位 f 与公式数字，所以地址栏不带它们；但自定义公式不属于种子，kind=10 时要保留在链接里 */
+    const u=(kind===10 ? formulaURL()
+      : location.pathname+'?seed='+SEED+'&kind='+kind+(skin==='light'?'&skin=light':'')+colorURL());
+    safeReplaceURL(u);
+  }catch(e){}
+}
+
+/* ---- UI ---- */
+/* 折叠首选：把当前生效项提升到第一位，保证收起时看到的就是正在用的 */
+function promoteFold(id,sel){ const box=document.getElementById(id);
+  if(!box || !box._foldPromote) return; const el=box.querySelector(sel); if(el) box._foldPromote(el); }
+function syncSpeciesActive(i){ document.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('on',+x.dataset.kind===i));
+  promoteFold('creatures','button[data-kind="'+i+'"]'); }
+const crEl=document.getElementById('creatures');
+const pinEl=document.getElementById('creatorBtns');  /* 万能生物 / 自定义公式：折叠区外常驻 */
+CREATURES.forEach((c,i)=>{
+  const b=document.createElement('button'); b.className='chip'+(i===4?' on':''); b.textContent=c.name; b.dataset.kind=String(i);
+  b.onclick=()=>{ kind=i; NUMn=1; fManual=null; pManual={}; touchState();
+    { const ph=document.getElementById('panelHint');          /* 手动换物种后，?kind= 越界那条提示就没用了，恢复原文 */
+      if(ph && ph.dataset.warned){ ph.textContent=ph.dataset.def; delete ph.dataset.warned; } }
+    if(i===11) nebReset();                          /* 迭代星云：切换进来时归零反馈状态，从头跑链 */
+    fbReset();                                      /* 自定义反馈公式：切物种同样归零 */
+    applySliderPreset(i);   /* 数量随物种复位；星云另带自己的一组预设 */
+    recalcFit();
+    centerBody();
+    syncSpeciesActive(i); syncColorUI();   /* 配色默认白色、彩虹默认关；按钮文字跟着当前设置走 */
+    document.getElementById('fTitle').textContent=c.title; document.getElementById('fCode').textContent=codeText(i);
+    document.getElementById('fGenes').textContent=geneText(); syncF(); syncParams();
+    if(i===10) fillFormulaInputs();
+    syncCreatorZone(); };
+  (i===9||i===10 ? pinEl : crEl).appendChild(b);
+});
+document.getElementById('fTitle').textContent=CREATURES[kind].title;
+document.getElementById('fCode').textContent=codeText(kind);
+/* 物种栏展开时，下方所有卡片自动收起：物种按钮一多，左侧面板会被顶得很高，
+   把配色卡、皮肤/星光行、滑杆卡片一起藏起来；点「▶ 点开这里调整生物数据」可随时再打开。 */
+function collapseBelow(){
+  const ctl=document.getElementById('controls'); if(ctl && ctl._foldCollapse) ctl._foldCollapse();
+  document.body.classList.add('color-folded');
+  const cf=document.getElementById('btnColorFold'); if(cf) cf.textContent='【展开】';
+  document.body.classList.add('panel-folded');
+}
+/* 三组选项折叠：每组只显示首选 + 【展开】；展开后点任意项 → 它升为首选，但保持展开不自动收起 */
+function setupFold(id){
+  const box=document.getElementById(id);
+  if(!box || box.dataset.foldReady) return;
+  const items=()=>[...box.children].filter(el=>el.tagName==='BUTTON' && !el.classList.contains('fold-btn'));
+  const toggle=document.createElement('button');
+  toggle.className='chip fold-btn'; toggle.textContent='【展开】';
+  box.appendChild(toggle);
+  let expanded=false;
+  function render(){
+    items().forEach((el,idx)=>{ el.style.display=(expanded||idx===0)?'':'none'; });
+    toggle.textContent=expanded?'【收起】':'【展开】';
+  }
+  box._foldPromote=(el)=>{ if(!el) return;
+    box.insertBefore(el,box.firstChild);   /* 升到第一位，原首选退入折叠区 */
+    render();                              /* 保持当前展开/收起状态，不自动收起 */
+  };
+  toggle.onclick=()=>{ expanded=!expanded; render();
+    if(expanded && id==='creatures') collapseBelow(); };   /* 物种栏一展开，下面所有卡片自动收起 */
+  box._foldCollapse=()=>{ if(expanded){ expanded=false; render(); } };
+  box.addEventListener('click',e=>{
+    const el=e.target.closest('button');
+    if(!el || el===toggle || !expanded) return;
+    box._foldPromote(el);
+  });
+  box.dataset.foldReady='1'; render();
+}
+setupFold('creatures'); setupFold('controls');
+/* 首选 = 当前生效项：初始化时把默认/URL 指定的物种提升到第一位 */
+syncSpeciesActive(kind);
+function applySkin(){
+  document.body.dataset.skin=skin;
+  const b=document.getElementById('btnSkin');
+  b.textContent=skin==='light'?'☾ 皮肤：暗':'☀ 皮肤：白';
+  b.classList.toggle('on',skin==='light');
+}
+document.getElementById('btnSkin').onclick=()=>{ skin=skin==='dark'?'light':'dark'; applySkin(); };
+function bind(id,vid,fmt,cb){ const el=document.getElementById(id),v=document.getElementById(vid);
+  el.oninput=()=>{ v.textContent=fmt(+el.value); cb(+el.value); }; }
+/* ---- 配色卡片：HSB 三个滑杆 + 彩虹开关 + 复位 + 收起/展开 ---- */
+function syncColorUI(){
+  const h=document.getElementById('sCHue'), s=document.getElementById('sCSat'), b=document.getElementById('sCBri');
+  h.value=COLOR.hue; document.getElementById('vCHue').textContent=COLOR.hue+'°';
+  s.value=COLOR.sat; document.getElementById('vCSat').textContent=String(COLOR.sat);
+  b.value=COLOR.bri; document.getElementById('vCBri').textContent=String(COLOR.bri);
+  const rb=document.getElementById('btnRainbow'), on=rainbowOn();
+  rb.textContent=on?'🌈 彩虹：开':'🌈 彩虹：关'; rb.classList.toggle('on',on);
+}
+bind('sCHue','vCHue',v=>v+'°',v=>{COLOR.hue=v;});
+bind('sCSat','vCSat',v=>String(v),v=>{COLOR.sat=v;});
+bind('sCBri','vCBri',v=>String(v),v=>{COLOR.bri=v;});
+document.getElementById('btnRainbow').onclick=()=>{ COLOR.rainbow=!rainbowOn(); syncColorUI(); };
+document.getElementById('btnColorReset').onclick=()=>{ Object.assign(COLOR,COLOR_DEFAULT); syncColorUI(); };
+document.getElementById('btnColorFold').onclick=()=>{
+  const folded=document.body.classList.toggle('color-folded');
+  document.getElementById('btnColorFold').textContent=folded?'【展开】':'【收起】';
+};
+/* 链接里带上非默认的配色，方便复现同一个画面 */
+function colorURL(){ let s='';
+  if(COLOR.hue!==COLOR_DEFAULT.hue) s+='&hue='+COLOR.hue;
+  if(COLOR.sat!==COLOR_DEFAULT.sat) s+='&sat='+COLOR.sat;
+  if(COLOR.bri!==COLOR_DEFAULT.bri) s+='&bri='+COLOR.bri;
+  if(COLOR.rainbow!==COLOR_DEFAULT.rainbow) s+='&rb='+(COLOR.rainbow?1:0);
+  return s; }
+syncColorUI();
+bind('sNum','vNum',v=>v+'%',v=>{NUMn=v/100; touchState(); recalcFit();});
+/* 粒子大小：DPR 已由 ctx.setTransform 统一缩放，这里不再乘 DPR（否则手机 DPR=2 粒子视觉翻倍） */
+bind('sDot','vDot',v=>(v/100).toFixed(2)+'×',v=>{DOT=v/100;});
+bind('sF','vF',v=>(v/100).toFixed(2),v=>{ fManual=v/100; touchState();
+  /* 拖 f 时清掉「公式数字」里的同名项，否则它会静默压过 f */
+  const pk=F_SPEC[kind].pk;
+  if(pk && pManual[pk]!==undefined){ delete pManual[pk];
+    /* 只更新同名那一条，不整片 innerHTML 重建（重建会丢滚动位置）。
+       显示的是「公式字段」的实际值（= f 换算后的结果），不是 f 本身 */
+    syncParamOne(pk, geneF(kind)[pk]); }
+  recalcFit();
+  document.getElementById('fGenes').textContent=geneText(); });
+bind('sScl','vScl',v=>(v/100).toFixed(2),v=>{SCL=v/100; recalcFit();});
+bind('sSpd','vSpd',v=>(v/100).toFixed(2)+'×',v=>SPD=v/100);
+document.getElementById('btnParams').onclick=()=>{
+  const z=document.getElementById('paramZone');
+  const show=z.style.display==='none';
+  z.style.display=show?'flex':'none';
+  document.getElementById('btnParams').classList.toggle('on',show);
+  if(show) syncParams();
+};
+document.getElementById('btnStars').onclick=()=>{
+  starsOn=!starsOn;
+  const b=document.getElementById('btnStars');
+  b.textContent=starsOn?'✨ 星光：开':'✨ 星光：关';
+  b.classList.toggle('on',starsOn);
+};
+document.getElementById('btnStarCfg').onclick=()=>{
+  const z=document.getElementById('starZone'), show=z.style.display==='none';
+  z.style.display=show?'flex':'none';
+  document.getElementById('btnStarCfg').classList.toggle('on',show);
+};
+bind('sSDen','vSDen',v=>v+' 颗',v=>{ starCfg.den=v|0; makeStars(); });
+bind('sSSize','vSSize',v=>(v/100).toFixed(2),v=>{ starCfg.size=v/100; });
+bind('sSBright','vSBright',v=>(v/100).toFixed(2),v=>{ starCfg.bright=v/100; });
+bind('sSSpd','vSSpd',v=>(v/100).toFixed(2),v=>{ starCfg.spd=v/100; });
+bind('sSFreq','vSFreq',v=>(v/100).toFixed(2),v=>{ starCfg.freq=v/100; });
+bind('sSHue','vSHue',v=>v+'°',v=>{ starCfg.hue=v; });
+document.getElementById('btnSRainbow').onclick=()=>{
+  starCfg.rainbow=!starCfg.rainbow;
+  const b=document.getElementById('btnSRainbow');
+  b.textContent=starCfg.rainbow?'🌈 七彩：开':'🌈 七彩：关';
+  b.classList.toggle('on',starCfg.rainbow);
+};
+/* ---- 创造模式：万能生物预设 ---- */
+const UV_PRESETS={
+  /* 花：form0 极坐标环 + 骨针 */
+  flower:{uvForm:0,uvR:95,a1:0.42,k1:5,p1:0,s1:0.5,a2:0.18,k2:9,p2:1.2,s2:-0.4,a3:0.08,k3:14,s3:0.3,uvSpike:0.25,uvK:8,uvPow:2,uvTwist:0,uvTip:0},
+  /* 鱼：form1 流线纺锤 + 摆尾谐波 */
+  fish:{uvForm:1,uvR:95,a1:0.85,k1:3,s1:-1.2,a2:0.25,k2:7,s2:0.6,a3:0.10,k3:12,s3:0.2}
+};
+[...document.getElementById('uvPresets').children].forEach(b=>{
+  b.onclick=()=>{
+    if(kind!==9) return;
+    pManual=Object.assign({},UV_PRESETS[b.dataset.preset]);
+    /* 预设要完整生效：残留的 f 覆盖会压过预设里的 uvAmp，这里一并清掉 */
+    fManual=null; syncF();
+    touchState(); recalcFit(); syncParams();
+    document.getElementById('fGenes').textContent=geneText();
+  };
+});
+/* ---- 自定义公式编辑器 ---- */
+function fillFormulaInputs(){ document.getElementById('fxAux').value=USER_AUX; document.getElementById('fxInput').value=USER_FX; document.getElementById('fyInput').value=USER_FY; }
+function fxMsg(txt,ok){ const el=document.getElementById('fxMsg'); el.textContent=txt; el.style.color=ok?'var(--ok)':'var(--bad)'; }
+function formulaURL(){ return location.pathname+'?seed='+SEED+'&kind=10'+(skin==='light'?'&skin=light':'')+colorURL()
+  +'&fa='+encodeURIComponent(USER_AUX)+'&fx='+encodeURIComponent(USER_FX)+'&fy='+encodeURIComponent(USER_FY); }
+/* 内嵌预览（about:srcdoc / origin null）禁止改地址栏，静默跳过，不影响公式应用 */
+function safeReplaceURL(u){ try{ history.replaceState(null,'',u); return true; }catch(e){ return false; } }
+document.getElementById('btnFxApply').onclick=()=>{
+  const sa=document.getElementById('fxAux').value, sx=document.getElementById('fxInput').value.trim(), sy=document.getElementById('fyInput').value.trim();
+  try{ applyFormula(sa,sx,sy); fxMsg('✓ 公式已应用（新形态已生效）',true);
+    document.getElementById('fGenes').textContent=geneText();
+    safeReplaceURL(formulaURL());
+  }catch(err){ fxMsg('✗ 公式错误：'+err.message+'（已保留上一版）',false); }
+};
+[...document.getElementById('fxPresets').children].forEach(b=>{
+  b.onclick=()=>{ const p=FORMULA_PRESETS[b.dataset.fx];
+    document.getElementById('fxAux').value=p.aux;
+    document.getElementById('fxInput').value=p.x; document.getElementById('fyInput').value=p.y;
+    document.getElementById('btnFxApply').click(); };
+});
+document.getElementById('btnFxCopy').onclick=()=>{
+  const u=formulaURL();
+  const b=document.getElementById('btnFxCopy'), old=b.textContent;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(u).then(()=>{b.textContent='✓ 已复制';setTimeout(()=>b.textContent=old,1400);})
+      .catch(()=>{b.textContent='链接见地址栏';setTimeout(()=>b.textContent=old,1400);});
+    safeReplaceURL(u);
+  } else { b.textContent='链接见地址栏'; setTimeout(()=>b.textContent=old,1400); }
+};
+document.getElementById('btnResetP').onclick=()=>{
+  pManual={}; applySliderPreset(kind); touchState(); recalcFit(); syncF(); syncParams();
+  document.getElementById('fGenes').textContent=geneText();
+};
+document.getElementById('btnSeed').onclick=()=>newSeed();
+document.getElementById('btnCopy').onclick=()=>{
+  let u=location.href.split('?')[0]+'?seed='+SEED+'&kind='+kind+(skin==='light'?'&skin=light':'')+colorURL();
+  const pk=Object.keys(pManual);
+  if(pk.length){ u+='&params=1'; for(const kk of pk) u+='&'+kk+'='+pManual[kk]; }
+  if(fManual!==null) u+='&f='+fManual;
+  if(kind===10) u+='&fa='+encodeURIComponent(USER_AUX)+'&fx='+encodeURIComponent(USER_FX)+'&fy='+encodeURIComponent(USER_FY);
+  const b=document.getElementById('btnCopy'), old=b.textContent;
+  /* 复制被拒时也要把链接写进地址栏，否则「链接见地址栏」这句提示是假的（与 btnFxCopy 一致） */
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(u).then(()=>{
+      b.textContent='✓ 已复制'; setTimeout(()=>b.textContent=old,1400);
+    }).catch(()=>{ safeReplaceURL(u); b.textContent='链接见地址栏'; setTimeout(()=>b.textContent=old,1400); });
+  } else { safeReplaceURL(u); b.textContent='链接见地址栏'; setTimeout(()=>b.textContent=old,1400); }
+};
+addEventListener('keydown',e=>{
+  if(e.key!=='r'&&e.key!=='R') return;
+  const tg=e.target;                             /* 在输入框/滑杆里打字不算快捷键（sqrt 里就有 r） */
+  if(tg && tg.closest && tg.closest('input,textarea')) return;
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  newSeed();
+});
+
+/* ---- 游动：点击 → 目标点；软体弹簧让身体扭着追上去 ---- */
+const target={x:innerWidth/2,y:innerHeight/2};
+const jf={x:innerWidth/2,y:innerHeight/2,vx:0,vy:0,angle:0};
+cv.addEventListener('pointerdown',e=>{
+  target.x=e.clientX; target.y=e.clientY;
+  /* 锚点由 refreshAnchor 每帧跟随真实头部，这里不用再取一次（头端已锁定，也不会换） */
+});
+
+/* ---- 粒子弹性系统（snapNext / NUMn 已在文件顶部声明） ---- */
+const MAXT=60000; /* 上限提至 6 万：鳗鱼 n=60000，其余物种不变 */
+const pxA=new Float32Array(MAXT),pyA=new Float32Array(MAXT),pvxA=new Float32Array(MAXT),pvyA=new Float32Array(MAXT);
+const lumA=new Float32Array(MAXT), hueA=new Float32Array(MAXT);
+/* hideA[n]=1 → 这一帧这个粒子被「原式画布」裁掉，不画（目前只有 kind=19 棘龙会置位） */
+const hideA=new Uint8Array(MAXT);
+/* 分桶链表：bktHead[桶]=第一个粒子下标，bktNext[粒子]=同桶下一个粒子下标，-1 表示结束 */
+const BKT_B=6, BKT_HB=12;
+const bktHead=new Int32Array(BKT_B*BKT_HB), bktNext=new Int32Array(MAXT);
+
+/* ---- kind=11 迭代星云：顺序反馈链（唯一不能"每粒子独立算"的物种） ----
+   原公式：对 i=0..199, j=0..199，u=sin(i+y)+sin(r·i+x), v=cos(i+y)+cos(r·i+x),
+   x=u+t, y=v —— 上一点的 x,y 就是下一点的输入，4 万点串成一条链。
+   x,y 跨帧保留（原版全局不重置），换种子/切物种才归零。
+   注意 j 不参与位置，只影响颜色 fill(i,j,99)：色相随行 i，饱和度随列 j。 */
+let nebX=0, nebY=0;
+function nebReset(){ nebX=0; nebY=0; }
+function nebPoint(i,j,T,g){
+  const a=i+nebY, b=g.nbFreq*i+nebX;
+  const u=Math.sin(a)+Math.sin(b), v=Math.cos(a)+Math.cos(b);
+  nebX=u+T; nebY=v;                                  /* 反馈：传给下一个点 */
+  RLX=u*100; RLY=v*100;                              /* 原版 u*N/2 = u*100，范围 ±200 */
+  RLU=Math.min(1,g.nbBright*(0.25+0.75*Math.min(1,j/100)));
+  RLC=((i/200+g.nbHue)%1+1)%1;                        /* 色相随行 i */
+}
+
+/* ---- 核心：按当前生物的公式算出所有粒子目标位置 ---- */
+function computeTargets(T){
+  const cr=CREATURES[kind], NP=Math.min(cr.n, (cr.n*NUMn)|0);
+  const scale=fitScale;
+  const cx=jf.x, cy=jf.y;
+  const spd=Math.hypot(jf.vx,jf.vy), sp=Math.min(1,spd/700);
+  const vAng=Math.atan2(jf.vy,jf.vx);
+  /* 转身在 step() 里做，这里直接用 jf.angle */
+  const bodyAng=jf.angle+Math.sin(T*1.2)*0.02;
+  const ca=Math.cos(bodyAng), sa=Math.sin(bodyAng);
+  const stretch=sp*0.16, ca2=Math.cos(vAng), sa2=Math.sin(vAng);
+
+  if(kind===11){
+    /* 迭代星云：必须正序 0..NP-1，n=i*200+j；每点依赖上一点的 nebX/nebY */
+    const g=geneF(11);
+    for(let n=0;n<NP;n++){
+      nebPoint((n/200)|0, n%200, T, g);
+      hideA[n]=0;
+      const lx=(RLX-anchorX)*scale, ly=(RLY-anchorY)*scale;
+      store(n,lx,ly,cx,cy,scale,sp,spd,vAng,stretch,ca,sa,ca2,sa2);
+      lumA[n]=RLU; hueA[n]=RLC;
+    }
+    return NP;
+  }
+  if(kind===10 && FB_ON){
+    /* 自定义反馈公式：必须正序 0..NP-1，每点读上一个点算出的 x/y（见 fbPoint） */
+    const g=geneF(10);
+    for(let n=0;n<NP;n++){
+      fbPoint(n,T,g);
+      hideA[n]=0;
+      const lx=(RLX-anchorX)*scale, ly=(RLY-anchorY)*scale;
+      store(n,lx,ly,cx,cy,scale,sp,spd,vAng,stretch,ca,sa,ca2,sa2);
+      lumA[n]=RLU; hueA[n]=RLC;
+    }
+    return NP;
+  }
+  for(let n=0;n<NP;n++){
+    rawPoint(kind,idxOf(n,NP,cr.n),T);
+    const wasHidden=hideA[n];                  /* 上一帧被原式画布裁掉 */
+    if(RLHIDE){ hideA[n]=1; continue; }        /* 被原式画布裁掉：不画，也不推进弹簧 */
+    hideA[n]=0;
+    const lx=(RLX-anchorX)*scale, ly=(RLY-anchorY)*scale;
+    store(n,lx,ly,cx,cy,scale,sp,spd,vAng,stretch,ca,sa,ca2,sa2,wasHidden);
+    lumA[n]=RLU; hueA[n]=RLC;
+  }
+  return NP;
+}
+
+/* 把（局部坐标）经转身/伸缩/弹簧后写入 pxA/pyA */
+function store(n,lx,ly,cx,cy,scale,sp,spd,vAng,stretch,ca,sa,ca2,sa2,forceSnap){
+  let wx=lx*ca-ly*sa, wy=lx*sa+ly*ca;
+  const u0=wx*ca2+wy*sa2, w0=-wx*sa2+wy*ca2;
+  wx=u0*(1+stretch)*ca2-w0*(1-stretch*0.55)*sa2;
+  wy=u0*(1+stretch)*sa2+w0*(1-stretch*0.55)*ca2;
+  const dist=Math.sqrt(wx*wx+wy*wy);
+  const lagF=Math.min(1,dist/(240*scale));
+  const K=(0.24-0.16*sp)*(1-0.7*lagF);
+  let px=pxA[n],py=pyA[n],pvx=pvxA[n],pvy=pvyA[n];
+  /* forceSnap：这一帧刚从「被原式画布裁掉」的状态回来，位置直接就位；
+     否则它会从上次残留的坐标（首帧是屏幕左上角 0,0）一路弹簧飞进来 */
+  if(snapNext||forceSnap){ px=cx+wx; py=cy+wy; pvx=0; pvy=0; }
+  else{
+    pvx=(pvx+(cx+wx-px)*K)*0.80;
+    pvy=(pvy+(cy+wy-py)*K)*0.80;
+    px+=pvx; py+=pvy;
+  }
+  pxA[n]=px; pyA[n]=py; pvxA[n]=pvx; pvyA[n]=pvy;
+}
+
+/* ---- 背景星光：固定种子星图 + 呼吸闪烁 + 少量十字星，参数全部可调 ---- */
+let STARS=[];
+function makeStars(){
+  const r=mulberry32(20261202), a=[];
+  for(let i=0;i<starCfg.den;i++){
+    const cross=r()<0.10;
+    a.push({
+      x:r(), y:r(),                         /* 归一化坐标，resize 自适应 */
+      s:cross?1.5+r()*1.0:0.6+r()*1.0,      /* 尺寸 px */
+      base:(cross?0.45:0.15)+r()*0.35,      /* 基础亮度 */
+      sp:0.4+r()*1.1,                       /* 单星闪烁速率 */
+      ph:r()*Math.PI*2,                     /* 相位 */
+      hueOff:r(),                           /* 七彩时每颗星的色相偏移 */
+      cross                                 /* 十字星标记 */
+    });
+  }
+  STARS=a;
+}
+makeStars();
+function hsl2rgb(h,s,l){
+  h=((h%360)+360)%360;
+  s/=100; l/=100;
+  const c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2;
+  let r,g,b;
+  if(h<60){r=c;g=x;b=0}else if(h<120){r=x;g=c;b=0}else if(h<180){r=0;g=c;b=x}
+  else if(h<240){r=0;g=x;b=c}else if(h<300){r=x;g=0;b=c}else{r=c;g=0;b=x}
+  return [((r+m)*255)|0,((g+m)*255)|0,((b+m)*255)|0];
+}
+/* 星光颜色缓存：原来每颗星每帧都调 hsl2rgb 再拼一条 rgba(...)（默认 2000 颗、上限 4000 颗），纯浪费。
+   现在：非七彩时整帧共用一个颜色；七彩时每颗星的颜色缓存起来，约每 0.25 秒整体刷新一次
+   （色相漂移很慢，肉眼看不出差别）；透明度改用 globalAlpha，不再每帧拼字符串。 */
+let _starCss='', _starRainbowT=-1, _starSig='';
+function drawStars(T){
+  if(!starsOn) return;
+  const light=skin==='light';
+  const k=light?0.45:1;
+  const sig=skin+'|'+(starCfg.rainbow?1:0)+'|'+starCfg.hue+'|'+starCfg.spd;
+  if(starCfg.rainbow){
+    if(sig!==_starSig || Math.abs(T-_starRainbowT)>0.25 || !STARS.length || !STARS[0].css){
+      _starSig=sig; _starRainbowT=T;
+      const drift=40*Math.sin(T*0.12*starCfg.spd);
+      for(const st of STARS){
+        const rgb=hsl2rgb(starCfg.hue+st.hueOff*300+drift, light?58:82, light?44:72);
+        st.css='rgb('+rgb[0]+','+rgb[1]+','+rgb[2]+')';
+      }
+    }
+  } else if(sig!==_starSig || !_starCss){
+    _starSig=sig;
+    const rgb=hsl2rgb(starCfg.hue, light?52:75, light?44:82);
+    _starCss='rgb('+rgb[0]+','+rgb[1]+','+rgb[2]+')';
+  }
+  for(const st of STARS){
+    const a=Math.min(1, st.base*starCfg.bright*(0.55+0.45*Math.sin(T*starCfg.spd*st.sp*starCfg.freq+st.ph)))*k;
+    ctx.fillStyle=starCfg.rainbow?st.css:_starCss;
+    ctx.globalAlpha=a;
+    const x=st.x*W, y=st.y*H, s=st.s*starCfg.size;
+    ctx.fillRect(x,y,s,s);
+    if(st.cross){
+      ctx.globalAlpha=a*0.6;
+      const g=s*4;
+      ctx.fillRect(x-s,y+s*0.5,g,0.7);
+      ctx.fillRect(x+s*0.5,y-s,0.7,g);
+    }
+  }
+  ctx.globalAlpha=1;                            /* 粒子绘制自己用 rgba 里的 alpha，这里必须归位 */
+}
+
+function drawBg(moving){
+  ctx.globalAlpha=moving?0.40:1;
+  /* 背景跟着色相/饱和度轻微着色：暗皮肤压到近黑、白皮肤提到近白，色调与粒子一致 */
+  const bh=COLOR.hue/360, bs=COLOR.sat/100;
+  const bc=skin==='light' ? hsv2rgb(bh,bs*0.05,0.97) : hsv2rgb(bh,bs*0.30,0.04);
+  ctx.fillStyle='rgb('+bc[0]+','+bc[1]+','+bc[2]+')'; ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=1;
+}
+
+/* ---- 主循环 ---- */
+const stN=document.getElementById('stN'),stF=document.getElementById('stF'),stT=document.getElementById('stT');
+/* ---- 熔断与异常保护 ----
+   · 任何运行时异常：暂停并提示，不再让动画无声无息地永久停住；点「继续运行」恢复。
+   · 自定义公式熔断：应用前试算有抽样误差，万一漏网（或机器比试算时慢），连续 10 帧超过 200 毫秒就暂停，
+     把主线程还给页面。只针对玩家自己写的 kind=10，内置物种永不熔断（慢机器上的鳗鱼本来就重，不能误停）。 */
+const FUSE={frames:10, ms:200};
+let heavyN=0, hudT=0;
+const btnResume=document.getElementById('btnResume'), pauseMsg=document.getElementById('pauseMsg');
+function pauseLoop(msg){ pauseMsg.textContent=msg; pauseMsg.style.display='block'; btnResume.style.display=''; }
+btnResume.onclick=()=>{ btnResume.style.display='none'; pauseMsg.style.display='none';
+  heavyN=0; last=performance.now(); requestAnimationFrame(loop); };
+function loop(now){
+  const rawDt=Math.max(1e-4,(now-last)/1000);       /* 真实帧间隔：只用来算 FPS */
+  const dt=Math.min(0.05,rawDt); last=now;           /* 推进动画用的 dt：钳到 0.05，防止切回标签页时一步跨太远 */
+  const t0=performance.now();
+  try{ step(dt,now); }
+  catch(err){ pauseLoop('运行出错，已暂停（页面已恢复响应）：'+(err&&err.message?err.message:err)+'。可点「继续运行」重试。'); return; }
+  const cost=performance.now()-t0;
+  if(kind===10 && cost>FUSE.ms){
+    if(++heavyN>=FUSE.frames){
+      pauseLoop('自定义公式太重，已暂停（每帧约 '+Math.round(cost)+' 毫秒，页面已恢复响应）。请精简公式后再点「继续运行」。'); return; }
+  } else heavyN=0;
+  fpsSm+=((1/rawDt)-fpsSm)*0.05;                     /* 原来用被钳过的 dt 算，掉帧时读数失真（永远不低于 20） */
+  requestAnimationFrame(loop);
+}
+function step(dt,now){
+  /* 迭代星云：原公式每帧 t+=0.1（固定步长，与帧率无关）。这里按 60fps 基准归一化，掉帧时按比例补偿 */
+  t += (kind===11 ? geneF(11).nbT*dt*60 : dt*CREATURES[kind].speed)*SPD;
+
+  const k=Math.min(1,dt*2.2);
+  const nx=jf.x+(target.x-jf.x)*k, ny=jf.y+(target.y-jf.y)*k;
+  jf.vx=(nx-jf.x)/Math.max(dt,1e-4); jf.vy=(ny-jf.y)/Math.max(dt,1e-4);
+  jf.x=nx; jf.y=ny;
+
+  const spdNow=Math.hypot(jf.vx,jf.vy);
+  const moving=spdNow>30;
+
+  /* 锚点：游动时才跟随真实头部（头朝前），停下来就冻结（身体原地呼吸，不被端点漂移拖走）。
+     单帧最多挪 ANCHOR_MAX_STEP，挡住端点突变（换物种/被裁剪）时把身体甩飞。
+     snapNext（换物种/换种子首帧）时无条件就位。 */
+  if(snapNext || moving){
+    refreshAnchor();
+    if(snapNext){ anchorX=anchorTX; anchorY=anchorTY; }
+    else{
+      const adx=anchorTX-anchorX, ady=anchorTY-anchorY, ad=Math.hypot(adx,ady);
+      if(ad>ANCHOR_MAX_STEP){ anchorX+=adx/ad*ANCHOR_MAX_STEP; anchorY+=ady/ad*ANCHOR_MAX_STEP; }
+      else { anchorX=anchorTX; anchorY=anchorTY; }
+    }
+  }
+  if(moving){
+    /* 转身目标：让「头相对身体中心（粒子质心）的方向」对准游动方向。
+       头在上方（headAng=−π/2）时 desired = vAng + π/2，与改动前逐字等价；
+       锚点就在中心（星云）时偏移为 0，退回原规则。 */
+    const hx=anchorX-bodyCX, hy=anchorY-bodyCY;
+    const vAngNow=Math.atan2(jf.vy,jf.vx);
+    const desired=(hx*hx+hy*hy>1e-6) ? vAngNow-Math.atan2(hy,hx) : vAngNow+Math.PI/2;
+    const TAU=Math.PI*2;
+    let diff=((desired-jf.angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
+    jf.angle+=diff*Math.min(1,dt*TURN_RATE);
+  } else jf.angle+=(-jf.angle)*Math.min(1,dt*0.9);
+  t+=dt*SPD*Math.min(1.5,spdNow*0.0025);  /* 游动时摆得更快 */
+
+  drawBg(moving);
+  drawStars(t);
+  const NP=computeTargets(t);
+  snapNext=false;
+
+  /* 分桶用预分配的 typed array（链表法），不再每帧新建 72 个数组、做 12 万次 push */
+  const B=BKT_B, HUEB=BKT_HB;
+  const rainbow=rainbowOn();
+  const nb=rainbow?B*HUEB:B;
+  bktHead.fill(-1,0,nb);
+  let cnt=0;
+  for(let n=0;n<NP;n++){
+    if(hideA[n]) continue;                                     /* 被原式画布裁掉的点 */
+    const px=pxA[n],py=pyA[n];
+    if(!(px>=-30&&px<=W+30&&py>=-30&&py<=H+30)) continue;   /* 取反写法：NaN 坐标也会被排除 */
+    const b=Math.min(B-1,(lumA[n]*B)|0);
+    const hb=rainbow?Math.min(HUEB-1,(hueA[n]*HUEB)|0):0;
+    const bi=rainbow?hb*B+b:b;
+    bktNext[n]=bktHead[bi]; bktHead[bi]=n; cnt++;
+  }
+  const light=skin==='light';
+  for(let bk=0;bk<nb;bk++){
+    let n=bktHead[bk]; if(n<0) continue;
+    const b=rainbow?(bk%B):bk, hb=rainbow?((bk/B)|0):0;
+    const f=(b+1)/B;
+    /* kind 8 迷幻鱼、kind 16 芦羽、kind 17 双生的原式都是 stroke(255,96)，比其余物种的 46 更亮，这里给同一档；
+       kind 18 骨刺、kind 19 棘龙的原式都是 stroke(255,66)，介于两者之间，单独给中间一档 */
+    const alpha=rainbow ? (light?0.30+0.62*f*f:0.22+0.7*f*f) : ((kind===8||kind===16||kind===17)?0.22+0.42*f:((kind===18||kind===19)?0.19+0.5*f:(kind===1?0.06:0.16)+0.6*f*f));
+    const size=(0.9+0.9*f)*DOT;
+    /* HSB：彩虹开 → 每个点用自己的色相 + 滑杆偏移；彩虹关 → 全体用滑杆色相。
+       亮度按粒子自身明暗缩放；白皮肤下反相（数值越高越深），否则浅底上看不见。 */
+    const h=rainbow ? ((hb+0.5)/HUEB + COLOR.hue/360) : COLOR.hue/360;
+    const s=COLOR.sat/100;
+    let v=(COLOR.bri/100)*(0.40+0.60*f);
+    if(light) v=1-v;
+    const c=hsv2rgb(h,s,v);
+    ctx.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+alpha.toFixed(3)+')';
+    for(; n>=0; n=bktNext[n]) ctx.fillRect(pxA[n],pyA[n],size,size);
+  }
+
+  /* FPS 改在 loop() 里用真实帧间隔算，这里不再重复（原来用被钳过的 dt，读数永远不低于 20） */
+  if(now-hudT>250){ hudT=now;                 /* 统计文字每 250 毫秒更新一次，不再每帧写 DOM */
+    stN.textContent=cnt.toLocaleString(); stF.textContent=fpsSm.toFixed(0);
+    stT.textContent=NP.toLocaleString(); }
+}
+/* URL: ?seed=数字 复现生命；?kind=0..19 指定物种；?skin=light 白皮肤；?f= 主旋钮；?params=1 展开参数区；
+   ?fa/?fx/?fy 自定义公式；?hue/?sat/?bri/?rb 配色；其它公式数字按字段名直传（只收白名单字段并夹到滑杆范围） */
+const _allParams=new URLSearchParams(location.search);  /* 必须在 newSeed（会改 URL）之前读 */
+const _q=_allParams.get('seed'), _k=_allParams.get('kind'), _f=_allParams.get('f');
+const _skin=_allParams.get('skin'); if(_skin==='light'||_skin==='dark') skin=_skin;
+applySkin();
+const _fx=_allParams.get('fx'), _fy=_allParams.get('fy'), _fa=_allParams.get('fa');
+const _fInit=(_f && !isNaN(parseFloat(_f)))?Math.max(0.1,Math.min(9,parseFloat(_f))):null;
+let _pInit={}, _hasP=false;
+for(const p of P_SPEC.reduce((a,b)=>a.concat(b),[])){
+  const pv=_allParams.get(p.k);
+  if(pv!==null && !isNaN(parseFloat(pv))){ _pInit[p.k]=parseFloat(pv); _hasP=true; }
+}
+if(_k && /^\d+$/.test(_k)){ const ki=parseInt(_k,10);
+  if(ki>=0 && ki<CREATURES.length){ kind=ki;
+    syncSpeciesActive(ki);
+    document.getElementById('fTitle').textContent=CREATURES[ki].title;
+    document.getElementById('fCode').textContent=codeText(ki);
+    syncCreatorZone(); }
+  else { const ph=document.getElementById('panelHint');      /* 越界不再静默忽略：明确告诉用户链接写错了 */
+    if(ph){ ph.dataset.def=ph.textContent; ph.dataset.warned='1';
+      ph.textContent='链接里的 ?kind='+ki+' 不存在（有效范围 0–'+(CREATURES.length-1)+'），已打开默认物种。'; } } }
+/* 链接里同时带 ?f= 和同名的公式数字参数时，让 f 生效（否则公式数字会静默压过 f） */
+if(_fInit!==null){ const pk=F_SPEC[kind].pk; if(pk && _pInit[pk]!==undefined) delete _pInit[pk]; }
+/* 配色参数：?hue=0..360 ?sat=0..100 ?bri=0..100 ?rb=1|0（彩虹开关；不带则用默认值「关」） */
+{ const _h=_allParams.get('hue'), _s=_allParams.get('sat'), _b=_allParams.get('bri'), _r=_allParams.get('rb');
+  if(_h!==null && !isNaN(+_h)) COLOR.hue=Math.max(0,Math.min(360,Math.round(+_h)));
+  if(_s!==null && !isNaN(+_s)) COLOR.sat=Math.max(0,Math.min(100,Math.round(+_s)));
+  if(_b!==null && !isNaN(+_b)) COLOR.bri=Math.max(0,Math.min(100,Math.round(+_b)));
+  if(_r==='1'||_r==='0') COLOR.rainbow=(_r==='1');
+  syncColorUI(); }   /* 物种可能刚被 URL 改过，彩虹按钮文字要按新物种重算 */
+newSeed(_q && /^\d+$/.test(_q) ? parseInt(_q,10) : undefined);
+/* URL 里带自定义公式：只在 kind=10 时应用（公式框属于自定义公式物种）。
+   否则打开 ?kind=4&fx=… 会「画面是长须水母、地址栏却被 formulaURL() 改成 kind=10」，刷新后物种被换掉 */
+if(_fx!==null && _fy!==null && kind===10){
+  try{ applyFormula(_fa||'', _fx, _fy); fxMsg('✓ 已从链接载入公式',true);
+    safeReplaceURL(formulaURL()); }   /* newSeed 刚把地址栏写成了默认公式，这里把链接里的公式写回去 */
+  catch(err){ fxMsg('✗ 链接里的公式有误，已用默认：'+err.message,false); }
+} else if(_fx!==null && _fy!==null){
+  fxMsg('链接里的公式只在「∑ 自定义公式」物种生效，已忽略（点该物种即可载入）',false);
+}
+fillFormulaInputs();
+if(_fInit!==null){ fManual=_fInit; touchState(); recalcFit();
+  document.getElementById('fGenes').textContent=geneText(); syncF(); }
+for(const kk in _pInit){ const p=P_SPEC[kind].find(x=>x.k===kk);
+  if(p) pManual[kk]=Math.max(p.min,Math.min(p.max,_pInit[kk])); }
+if(Object.keys(pManual).length){ touchState(); recalcFit();
+  document.getElementById('fGenes').textContent=geneText(); }
+if(_allParams.get('params')==='1' || Object.keys(pManual).length){
+  document.getElementById('paramZone').style.display='flex';
+  document.getElementById('btnParams').classList.add('on'); syncParams();
+}
+/* 初始居中补偿：与切物种/换种子共用同一函数 */
+centerBody();
+requestAnimationFrame(loop);
+
+/* ---- 全收起：一次隐藏左侧 .hud + .panel，只留右上角两个按钮，手机上更清爽 ---- */
+document.getElementById('btnFoldAll').addEventListener('click',()=>{
+  const folded=document.body.classList.toggle('ui-folded');
+  document.getElementById('btnFoldAll').textContent=folded?'▶ 展开面板':'◀ 收起面板';
+});
+
+/* ---- 只收起左侧这一张卡片：hud 标题与右侧公式卡保持原样 ---- */
+document.getElementById('btnFoldPanel').addEventListener('click',()=>{
+  document.body.classList.add('panel-folded');
+});
+document.getElementById('btnOpenPanel').addEventListener('click',()=>{
+  document.body.classList.remove('panel-folded');
+});
+/* 手机端公式卡默认隐藏（省地方），给一个开关：公式和「当前基因」读数在手机上也能看 */
+function setFormulaShown(on){
+  document.body.classList.toggle('show-formula',on);
+  document.getElementById('btnFormula').textContent=on?'📐 收起公式与当前基因':'📐 显示公式与当前基因';
+}
+document.getElementById('btnFormula').addEventListener('click',()=>setFormulaShown(!document.body.classList.contains('show-formula')));
+document.getElementById('btnFormulaClose').addEventListener('click',()=>setFormulaShown(false));
+
+/* ---- 返回首页：一律「跳转到小镇主页 index.html」，不是退回上一页 ----
+   本地 / GitHub Pages / WorkBuddy 预览：都用相对地址 ../index.html（预览服务按目录提供文件，
+   2026-12-10 实测有效）。预览地址的 hash 会随会话变化，所以不写死任何 /static-html/... 地址
+   （旧写死地址已失效，实测 404）。用 window.top 防止嵌在 iframe 里只跳框内。
+   srcdoc（about:）环境拼不出地址，退回上一页。 ---- */
+/* 自登记：本页被嵌进首页内嵌窗口（或被独立打开）时，把自己的真实地址告诉父页/同源 localStorage，
+   供首页下次打开内嵌窗口时精确命中（预览环境每页独立 hash 目录，不能写死）。 */
+/* postMessage 的目标源：优先用 referrer 的源（就是嵌本页的父页地址），拿不到才退回 '*' */
+function parentOrigin(){ try{ if(document.referrer) return new URL(document.referrer).origin; }catch(_){} return '*'; }
+try{
+  if(/^https?:$/.test(location.protocol)){
+    const selfUrl = location.href.split('#')[0];
+    localStorage.setItem('aeroGameUrl', selfUrl);
+    if(window.parent && window.parent!==window){
+      window.parent.postMessage({type:'aero-game-ready', url:selfUrl}, parentOrigin());
+    }
+  }
+}catch(_){}
+
+let embedAcked = false;   // 父页是否是首页内嵌层（收到回执才算）
+window.addEventListener('message', ev => {
+  if(ev.source!==window.parent) return;                 /* 只认嵌本页的那个父窗口发来的消息 */
+  if(ev.data && (ev.data.type==='aero-embed-closed' || ev.data==='aero-embed-closed')) embedAcked = true;
+});
+
+document.getElementById('btnHome').addEventListener('click',e=>{
+  if(e.button===1||e.ctrlKey||e.metaKey||e.shiftKey) return;  /* 修饰键/中键：走原生链接 */
+  /* 被嵌在首页内嵌窗口里：通知父页收起窗口，圆窗小镇保持原状，不整页跳转 */
+  let embedded=false;
+  try{ embedded = (window.parent && window.parent!==window); }catch(_){ embedded=false; }
+  if(embedded){
+    e.preventDefault();
+    embedAcked = false;
+    try{ window.parent.postMessage({type:'aero-close-embed'}, parentOrigin()); }catch(_){}
+    /* 240ms 没收到首页回执 → 说明嵌在别处（如 overview.html 总览页），退回整页跳首页 */
+    setTimeout(()=>{ if(!embedAcked) doJumpHome(true); }, 240);
+    return;
+  }
+  doJumpHome();
+});
+
+function doJumpHome(force){
+  const inPreview = location.protocol==='about:' || /\/static-html\//.test(location.pathname);
+  if(!inPreview){
+    /* 普通环境：嵌在别处且没收到回执时，用相对地址强制跳顶层；独立打开时走原生 href */
+    if(!force) return;
+    const topWin=()=>{ try{ return window.top&&window.top!==window?window.top:window; }catch(_){ return window; } };
+    try{ topWin().location.href = new URL('../index.html', location.href).href; }
+    catch(_){ location.href = '../index.html'; }
+    return;
+  }
+  const topWin=()=>{ try{ return window.top&&window.top!==window?window.top:window; }catch(_){ return window; } };
+  if(location.protocol==='about:'){            // srcdoc 环境拼不出地址，退回上一页
+    try{ topWin().history.back(); }catch(_){ history.back(); }
+    return;
+  }
+  const homeUrl = new URL('../index.html', location.href).href;
+  try{ topWin().location.href = homeUrl; }
+  catch(_){ location.href = homeUrl; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,2482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>acorndot</title>
+<meta name="description" content="赛博生物，改参数变形。欢迎来玩~">
+<meta property="og:title" content="赛博生物，改参数变形。欢迎来玩~">
+<meta property="og:description" content="赛博生物，改参数变形。欢迎来玩~">
+<style>
+  :root{
+    --ink:#0d5a78; --blue:#1e8fb8; --deep:#075a80; --pale:#e8fbff;
+    --glass:rgba(255,255,255,.72); --line:rgba(255,255,255,.92);
+    --shadow:0 10px 32px rgba(16,88,126,.20);
+    --drop-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cdefs%3E%3CradialGradient%20id%3D'g'%20cx%3D'36%25'%20cy%3D'28%25'%20r%3D'78%25'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23ffffff'%20stop-opacity%3D'.10'%2F%3E%3Cstop%20offset%3D'.25'%20stop-color%3D'%23f4fdff'%20stop-opacity%3D'.20'%2F%3E%3Cstop%20offset%3D'.55'%20stop-color%3D'%23dff3fb'%20stop-opacity%3D'.32'%2F%3E%3Cstop%20offset%3D'.82'%20stop-color%3D'%23b3dfef'%20stop-opacity%3D'.44'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%2383c4de'%20stop-opacity%3D'.58'%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D'r'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23ffffff'%20stop-opacity%3D'.98'%2F%3E%3Cstop%20offset%3D'.5'%20stop-color%3D'%23ffffff'%20stop-opacity%3D'.22'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23ffffff'%20stop-opacity%3D'.88'%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D'c'%20cx%3D'50%25'%20cy%3D'80%25'%20r%3D'44%25'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23ffffff'%20stop-opacity%3D'.8'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23eaf9ff'%20stop-opacity%3D'0'%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D'12'%20cy%3D'12'%20r%3D'10.4'%20fill%3D'url(%23g)'%20stroke%3D'url(%23r)'%20stroke-width%3D'1'%2F%3E%3Cellipse%20cx%3D'12'%20cy%3D'18.2'%20rx%3D'5.6'%20ry%3D'3.6'%20fill%3D'url(%23c)'%2F%3E%3Cpath%20d%3D'M6.6%208.9A6.8%206.8%200%200%201%2011%205.4'%20stroke%3D'%23ffffff'%20stroke-width%3D'2.1'%20stroke-linecap%3D'round'%20fill%3D'none'%20opacity%3D'.98'%2F%3E%3Ccircle%20cx%3D'8.4'%20cy%3D'7.2'%20r%3D'1.05'%20fill%3D'%23ffffff'%20opacity%3D'1'%2F%3E%3Cpath%20d%3D'M17.6%2015.1A6.6%206.6%200%200%201%2014.3%2018.4'%20stroke%3D'%23ffffff'%20stroke-width%3D'1.4'%20stroke-linecap%3D'round'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3C%2Fsvg%3E");
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{font-family:"Segoe UI","Microsoft YaHei",Arial,sans-serif;background:#bfeefc;color:#215a72;-webkit-font-smoothing:antialiased}
+  .app{position:relative;width:100vw;height:100vh;overflow:hidden;isolation:isolate}
+  .content.warping{filter:url(#rippleFx)}
+  canvas.layers{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #bg{z-index:0}
+  #sparkle{z-index:1;pointer-events:none}
+  #ripple{z-index:9;pointer-events:none}
+
+  /* ---------- 主内容 ---------- */
+  .content{position:absolute;left:0;top:0;height:100%;width:calc(100% - 356px);z-index:3;overflow-y:auto;overflow-x:hidden;padding:34px 30px 90px;transition:width .45s cubic-bezier(.2,.8,.2,1);scrollbar-width:thin;scrollbar-color:rgba(30,143,184,.35) transparent}
+  .content::-webkit-scrollbar{width:8px}
+  .content::-webkit-scrollbar-thumb{background:rgba(30,143,184,.3);border-radius:8px}
+  .app.side-collapsed .content{width:100%}
+  .wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+
+  .glass{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(226,247,255,.55));border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.95);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);overflow:hidden}
+  .glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.55) 49%,transparent 64%);background-size:220% 100%;animation:sheen 7s linear infinite}
+  @keyframes sheen{from{background-position:220% 0}to{background-position:-220% 0}}
+  .glass:hover{box-shadow:0 14px 38px rgba(16,88,126,.24),inset 0 1px 0 rgba(255,255,255,.95)}
+
+  .hero{padding:26px 28px 24px;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(214,244,255,.50))}
+  .hero h1{font-size:27px;line-height:1.35;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.9);letter-spacing:.4px}
+  .hero h1 .h1-pre{display:block;font-size:12px;font-weight:400;color:#7fa2b2;letter-spacing:.3px;margin-bottom:3px}
+  .hero h1 .h1-pre .hero-drop{font-size:1.6em}
+  .hero h1 .h1-main{font-size:22px}
+  .hero h1 u{text-decoration-color:rgba(30,143,184,.4);text-underline-offset:5px}
+  .hero-drop{display:inline-block;width:1em;height:1em;vertical-align:-.16em;margin-right:.12em;background:var(--drop-icon) no-repeat center/contain;filter:drop-shadow(0 2px 3px rgba(8,80,115,.38));animation:dropBob 3.6s ease-in-out infinite}
+  @keyframes dropBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}
+  .hero .sub{margin-top:9px;color:var(--blue);font-size:15px;min-height:23px}
+  .cursor{display:inline-block;width:8px;height:17px;background:var(--blue);vertical-align:-3px;margin-left:2px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .badge{font-size:12px;padding:5px 11px;border-radius:99px;color:#0b6384;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(20,100,140,.12)}
+  .badge b{color:#d2623f}
+
+  h2{font-size:17px;color:var(--blue);margin-bottom:12px;text-shadow:0 1px 0 rgba(255,255,255,.8);display:flex;align-items:center;gap:8px}
+  h2 small{font-weight:400;font-size:12px;color:#5b8aa0;margin-left:auto}
+  .about ul{list-style:none;display:grid;gap:8px}
+  .about li{position:relative;padding-left:26px;color:#2a5a70;font-size:14px;line-height:1.6}
+  .about li::before{content:"";position:absolute;left:0;top:1px;width:17px;height:17px;background:var(--drop-icon) no-repeat center/contain;filter:drop-shadow(0 1px 2px rgba(8,80,115,.4))}
+
+  .stats{display:flex;gap:14px;flex-wrap:wrap}
+  .stat{flex:1;min-width:180px;background:rgba(255,255,255,.70);border:1px solid #fff;border-radius:14px;padding:14px 16px;animation:float 5s ease-in-out infinite}
+  .stat:nth-child(2){animation-delay:-2.4s}
+  .stat:nth-child(3){animation-delay:-1.2s}
+  @keyframes float{50%{transform:translateY(-5px)}}
+  .jelly-anchor{display:inline-flex;flex:0 0 auto;line-height:0;width:24px;height:28px;animation:jellyFloat 4.2s ease-in-out infinite}
+  .stat-ico{width:24px;height:28px;display:block;filter:drop-shadow(0 2px 3px rgba(8,80,115,.28))}
+  @keyframes jellyFloat{0%,100%{transform:translateY(1px) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+  .jelly-tentacles{transform-origin:255px 120px;animation:jellySway 3.1s ease-in-out infinite}
+  @keyframes jellySway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+  @keyframes jellyPoke{0%{transform:scale(1,1)}22%{transform:scale(1.2,.7)}48%{transform:scale(.86,1.16)}72%{transform:scale(1.06,.92)}100%{transform:scale(1,1)}}
+  .stat-ico.poking{animation:jellyPoke .5s cubic-bezier(.34,1.4,.64,1)}
+  .poke-bub{position:fixed;pointer-events:none;border-radius:50%;border:1px solid rgba(85,183,235,.62);background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.85),rgba(181,212,244,.3) 58%,rgba(181,212,244,.06));z-index:65;animation:pokeBubbleUp .95s ease-out forwards}
+  @keyframes pokeBubbleUp{0%{opacity:0;transform:translate(0,0) scale(.35)}18%{opacity:.9}100%{opacity:0;transform:translate(var(--dx,0px),-96px) scale(1.15)}}
+  .stat b{display:block;font-size:23px;color:var(--blue)}
+  .stat span{font-size:12px;color:#4b7b91}
+  /* 统计板块缩到约一半：只作用于这一块，不影响其它卡片 */
+  .stats-panel{padding:12px 14px}
+  .stats-panel h2{font-size:14px;margin-bottom:7px}
+  .stats-panel h2 small{font-size:10px}
+  .stats-panel .jelly-anchor{width:17px;height:20px}
+  .stats-panel .stat-ico{width:17px;height:20px}
+  .stats-panel .stats{gap:8px}
+  .stats-panel .stat{min-width:118px;padding:8px 11px;border-radius:10px}
+  .stats-panel .stat b{font-size:15px}
+  .stats-panel .stat span{font-size:10px}
+
+  .posts{display:grid;gap:10px}
+  .post{border:1px solid rgba(255,255,255,.9);border-radius:13px;background:rgba(255,255,255,.62);padding:13px 15px;cursor:pointer;transition:transform .25s,background .25s,box-shadow .25s;position:relative;overflow:hidden}
+  .post:hover{transform:translateX(4px);background:rgba(255,255,255,.86);box-shadow:0 6px 18px rgba(18,100,140,.14)}
+  .post .pt{font-size:14px;font-weight:600;color:#0d5a78}
+  .post .pd{font-size:12px;color:#527f94;margin-top:4px;line-height:1.5}
+  .post .meta{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .post .date{font-size:11px;color:#7fa2b2;margin-right:4px}
+  .post .tag{font-size:11px;color:#0b7194;background:rgba(160,220,245,.55);border:1px solid rgba(255,255,255,.9);padding:2px 8px;border-radius:99px;transition:.2s}
+  .post .tag:hover{background:#1e8fb8;color:#fff}
+  .post .tag.on{background:#1e8fb8;color:#fff;box-shadow:0 0 0 2px rgba(30,143,184,.2)}
+  .post .detail{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(30,143,184,.3);font-size:12px;color:#3c7189;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:min(46vh,420px);overflow:auto;scrollbar-width:thin}
+  .post.open .detail{display:block}
+  /* 赛博生物入口卡：复用作品卡 .post 版式，和上面的占位卡统一 */
+  .entry-card{display:block;text-decoration:none;margin-bottom:12px;cursor:default}
+  .entry-card:hover{transform:none;background:rgba(255,255,255,.62);box-shadow:none}
+  .post .title-link{color:inherit;text-decoration:none;cursor:pointer}
+  .post .title-link:hover{text-decoration:underline}
+  .post .pt .title-link span:not(.t1){font-weight:400;color:#7fa2b2;font-size:11px}
+  .entry-card .tag{cursor:pointer}
+  .entry-card .tag:not(.on):hover{background:rgba(160,220,245,.55);color:#0b7194}
+  /* ---------- 子页面内嵌窗口：点作品入口在本页内打开，圆窗始终浮在最上层 ---------- */
+  .embed-layer{position:fixed;inset:0;z-index:1900000000;background:linear-gradient(180deg,#e8fbff,#bfeefc);display:none;flex-direction:column}
+  .embed-layer.on{display:flex}
+  .embed-bar{display:none;flex:0 0 46px;height:46px;align-items:center;gap:10px;padding:0 16px;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(214,244,255,.82));border-bottom:1px solid rgba(255,255,255,.95);box-shadow:0 3px 14px rgba(16,88,126,.14)}
+  .embed-bar .eb-ic{font-size:18px}
+  .embed-bar .eb-title{font-size:14px;font-weight:600;color:var(--ink);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .embed-bar .eb-close{border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.85);color:#0b6384;border-radius:99px;padding:6px 14px;font-size:12px;cursor:pointer;transition:.2s;white-space:nowrap}
+  .embed-bar .eb-close:hover{background:#1e8fb8;color:#fff}
+  .embed-frame-wrap{position:relative;flex:1;min-height:0}
+  .embed-frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+  .post-placeholder .pt span{font-weight:400;color:#7fa2b2;font-size:11px}
+  .post-placeholder .tag{opacity:.65;cursor:default}
+  .post-placeholder .tag:hover{background:rgba(160,220,245,.55);color:#0b7194}
+  .empty{padding:26px;text-align:center;color:#5f8fa5;font-size:13px;border:1px dashed rgba(30,143,184,.35);border-radius:13px;background:rgba(255,255,255,.4)}
+  .tip-empty{padding:16px 12px;font-size:12px;line-height:1.6}
+
+  /* ---------- 右侧标签栏 ---------- */
+  aside{position:absolute;right:0;top:0;height:100%;width:356px;z-index:5;background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(220,246,255,.70));border-left:1px solid rgba(255,255,255,.95);box-shadow:-10px 0 34px rgba(12,80,120,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  .app.side-collapsed aside{transform:translateX(calc(100% - 46px))}
+  .aside-head{padding:18px 18px 12px;border-bottom:1px solid rgba(255,255,255,.85);position:relative}
+  .aside-head h3{font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .aside-head p{font-size:11px;color:#6b96a9;margin-top:5px;line-height:1.5}
+  .fold{position:absolute;left:-46px;top:16px;width:46px;height:98px;border:none;border-radius:14px 0 0 14px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(200,238,252,.8));box-shadow:-5px 4px 14px rgba(12,80,120,.16);color:var(--blue);font-size:13px;cursor:pointer;writing-mode:vertical-rl;letter-spacing:2px;padding:8px 0;transition:.2s}
+  .fold:hover{background:#fff;color:#075a80}
+  .search{margin:12px 18px 6px;position:relative}
+  .search input{width:100%;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.78);border-radius:11px;padding:10px 12px 10px 32px;font-size:13px;color:#0d5a78;outline:none;box-shadow:inset 0 1px 3px rgba(20,100,140,.08)}
+  .search input:focus{box-shadow:0 0 0 3px rgba(30,143,184,.18),inset 0 1px 3px rgba(20,100,140,.08);background:#fff}
+  .search::before{content:"⌕";position:absolute;left:11px;top:6px;font-size:20px;color:#66a6bf}
+  .tagcloud{padding:8px 18px 12px;display:flex;flex-wrap:wrap;gap:7px;border-bottom:1px solid rgba(255,255,255,.8)}
+  .tchip{border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.66);color:#0b7194;border-radius:99px;padding:5px 10px;font-size:12px;cursor:pointer;transition:.2s;box-shadow:0 2px 5px rgba(20,100,140,.08)}
+  .tchip:hover{background:#8fd8f0;color:#083f58;transform:translateY(-2px)}
+  .tchip.on{background:linear-gradient(180deg,#4db8dd,#1e8fb8);color:#fff;border-color:#fff;box-shadow:0 3px 9px rgba(30,143,184,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+  .tchip i{font-style:normal;font-size:10px;opacity:.75;margin-left:3px}
+  .result-head{padding:10px 18px 4px;font-size:12px;color:#5f8fa5;display:flex;align-items:center;gap:8px}
+  .result-head b{color:var(--blue)}
+  .clear{margin-left:auto;border:none;background:rgba(255,255,255,.7);color:#0b7194;border-radius:8px;padding:4px 9px;font-size:11px;cursor:pointer}
+  .clear:hover{background:#fff}
+  .result-list{flex:1;overflow-y:auto;padding:6px 14px 24px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+  .ritem{border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.62);border-radius:11px;padding:10px 12px;cursor:pointer;transition:.2s}
+  .ritem:hover{background:#fff;transform:translateX(-3px)}
+  .ritem .rt{font-size:13px;font-weight:600;color:#0d5a78}
+  .ritem .rd{font-size:11px;color:#628da1;margin-top:3px;line-height:1.5}
+  .ritem .rTags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .ritem .rTags span{font-size:10px;color:#0b7194;background:rgba(160,220,245,.5);padding:1px 7px;border-radius:99px}
+  .ritem mark{background:rgba(255,231,120,.8);color:#0d5a78;border-radius:3px;padding:0 2px}
+
+  /* ---------- 浮层与提示 ---------- */
+  .bottom-hint{position:absolute;left:22px;bottom:20px;z-index:7;display:flex;align-items:center;gap:9px}
+  .hint{font-size:11px;color:#0b5b7a;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);padding:8px 13px;border-radius:99px;box-shadow:0 4px 12px rgba(10,80,120,.14);backdrop-filter:blur(6px)}
+  .bg-switch{position:absolute;left:22px;bottom:58px;z-index:7;display:flex;flex-wrap:wrap;gap:5px;align-items:center;max-width:min(660px,calc(100% - 420px));padding:6px 9px;border-radius:16px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(10,80,120,.14);backdrop-filter:blur(6px)}
+  .bg-switch span{font-size:10px;color:#3d7893;margin:0 3px;white-space:nowrap}
+  .bg-switch button{border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.6);color:#0b7194;border-radius:99px;padding:5px 10px;font-size:11px;cursor:pointer;transition:.2s;white-space:nowrap}
+  .bg-switch button:hover{background:#9fe4ff;transform:translateY(-1px)}
+  .bg-switch button.on{background:linear-gradient(180deg,#4db8dd,#1e8fb8);color:#fff;border-color:#fff;box-shadow:0 2px 8px rgba(30,143,184,.35)}
+
+  /* ===== 深海剪影专用配色：深蓝玻璃 + 浅青字，只在 E 背景生效 ===== */
+  .app.deep-sea{--ink:#bfe6f5;--blue:#7cc8e8;--deep:#0a2236;--pale:#0d2a40}
+  .app.deep-sea .glass{background:linear-gradient(180deg,rgba(16,52,76,.82),rgba(8,30,48,.72));border-color:rgba(120,196,224,.28);box-shadow:0 10px 32px rgba(0,10,22,.38),inset 0 1px 0 rgba(160,220,242,.18)}
+  .app.deep-sea .glass:hover{box-shadow:0 14px 38px rgba(0,10,22,.5),inset 0 1px 0 rgba(160,220,242,.22)}
+  .app.deep-sea .glass::after{background-image:linear-gradient(105deg,transparent 34%,rgba(150,215,240,.24) 49%,transparent 64%);background-size:220% 100%;animation:sheen 7s linear infinite}
+  .app.deep-sea .hero{background:linear-gradient(180deg,rgba(18,58,84,.85),rgba(8,32,50,.7))}
+  .app.deep-sea h2{color:#cfeefc;text-shadow:0 1px 0 rgba(0,12,24,.6)}
+  .app.deep-sea h2 small{color:#7fb4cc}
+  .app.deep-sea h1,.app.deep-sea .hero h1{color:#d8f2ff;text-shadow:0 2px 8px rgba(0,12,24,.7)}
+  .app.deep-sea .hero h1 .h1-pre{color:#7fa8bd}
+  .app.deep-sea .hero .sub{color:#8fd4ef}
+  .app.deep-sea .about li{color:#b6dcec}
+  .app.deep-sea .badge{color:#a9d8ea;background:rgba(20,60,84,.6);border-color:rgba(140,205,230,.3);box-shadow:inset 0 1px 0 rgba(160,220,242,.15),0 2px 6px rgba(0,10,22,.25)}
+  .app.deep-sea .post,.app.deep-sea .entry-card{background:rgba(14,46,68,.66);border-color:rgba(130,200,226,.3)}
+  .app.deep-sea .post:hover,.app.deep-sea .entry-card:hover{background:rgba(20,62,88,.85);box-shadow:0 6px 18px rgba(0,10,22,.35)}
+  .app.deep-sea .post .pt,.app.deep-sea .ritem .rt,.app.deep-sea .stat b{color:#d8f2ff}
+  .app.deep-sea .post .pt span,.app.deep-sea .post-placeholder .pt span,.app.deep-sea .post .pt .title-link span:not(.t1){color:#7fb4cc}
+  .app.deep-sea .post .pd,.app.deep-sea .ritem .rd,.app.deep-sea .stat span,.app.deep-sea .empty,.app.deep-sea .result-head,.app.deep-sea .aside-head p{color:#9dc4d6}
+  .app.deep-sea .post .date{color:#6fa2bb}
+  .app.deep-sea .post .tag,.app.deep-sea .ritem .rTags span,.app.deep-sea .tchip{background:rgba(30,88,120,.5);border-color:rgba(140,205,230,.3);color:#a8dcf0}
+  .app.deep-sea .post .tag:hover,.app.deep-sea .tchip:hover{background:rgba(60,150,190,.55);color:#eafaff}
+  .app.deep-sea .post .tag.on,.app.deep-sea .tchip.on{background:linear-gradient(180deg,#3ba7cf,#1c7ea6);color:#fff;border-color:rgba(180,230,250,.6)}
+  .app.deep-sea .post .detail{color:#b6dcec;border-color:rgba(130,200,226,.25)}
+  .app.deep-sea .stats-panel .stat{background:rgba(14,46,68,.66);border-color:rgba(130,200,226,.3)}
+  .app.deep-sea aside{background:linear-gradient(180deg,rgba(12,42,64,.88),rgba(6,26,42,.8));border-color:rgba(120,196,224,.25);box-shadow:-10px 0 34px rgba(0,8,18,.45)}
+  .app.deep-sea .aside-head,.app.deep-sea .tagcloud{border-color:rgba(130,200,226,.2)}
+  .app.deep-sea .aside-head h3{color:#d8f2ff}
+  .app.deep-sea .fold{background:linear-gradient(180deg,rgba(16,52,76,.92),rgba(10,38,58,.85));color:#8fd4ef;border-color:rgba(130,200,226,.25)}
+  .app.deep-sea .fold:hover{background:rgba(24,70,98,.95);color:#eafaff}
+  .app.deep-sea .search input{background:rgba(10,38,58,.75);border-color:rgba(130,200,226,.3);color:#d8f2ff;box-shadow:inset 0 1px 3px rgba(0,10,22,.3)}
+  .app.deep-sea .search input:focus{background:rgba(12,46,70,.9);box-shadow:0 0 0 3px rgba(90,180,220,.25),inset 0 1px 3px rgba(0,10,22,.3)}
+  .app.deep-sea .search::before{color:#6fa2bb}
+  .app.deep-sea .ritem{background:rgba(14,46,68,.66);border-color:rgba(130,200,226,.3)}
+  .app.deep-sea .ritem:hover{background:rgba(20,62,88,.85)}
+  .app.deep-sea .ritem mark{background:rgba(255,210,90,.75);color:#0a2236}
+  .app.deep-sea .clear{background:rgba(30,88,120,.5);color:#a8dcf0}
+  .app.deep-sea .hint,.app.deep-sea .bg-switch{background:rgba(12,42,64,.78);border-color:rgba(130,200,226,.3);color:#a8dcf0;box-shadow:0 4px 14px rgba(0,10,22,.35)}
+  .app.deep-sea .bg-switch span,.app.deep-sea .hint{color:#9dc4d6}
+  .app.deep-sea .bg-switch button{background:rgba(20,62,88,.7);border-color:rgba(130,200,226,.3);color:#a8dcf0}
+  .app.deep-sea .bg-switch button:hover{background:rgba(50,140,180,.55);color:#fff}
+  .app.deep-sea .sound{background:rgba(14,46,68,.8);border-color:rgba(130,200,226,.35);color:#8fd4ef;box-shadow:0 4px 12px rgba(0,10,22,.4),inset 0 1px 0 rgba(160,220,242,.15)}
+  .app.deep-sea .sound:hover{background:rgba(24,70,98,.9)}
+  .app.deep-sea .result-head b{color:#8fd4ef}
+  .sound{position:static;width:38px;height:38px;flex:0 0 38px;border-radius:50%;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.72);color:var(--blue);font-size:16px;cursor:pointer;box-shadow:0 4px 12px rgba(10,80,120,.18),inset 0 1px 0 #fff;transition:background .2s}
+  .sound:hover{background:#fff}
+  .sound.off{color:#9ab4c0}
+  .pop-bubble{position:absolute;z-index:8;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(190,235,255,.45) 48%,rgba(40,150,190,.25));box-shadow:inset 0 0 5px rgba(255,255,255,.9),0 0 8px rgba(255,255,255,.6);animation:popUp 1.5s cubic-bezier(.2,.7,.3,1) forwards}
+  @keyframes popUp{0%{opacity:0;transform:translate(0,0) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-130px) scale(1.15)}}
+  .fx-defs{position:absolute;width:0;height:0;pointer-events:none}
+
+  /* ---------- 可访问性与超长内容：只在键盘聚焦 / 系统要求减少动态 / 内容超长时生效，默认外观不变 ---------- */
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .post,.ritem{overflow-wrap:anywhere}
+  @media (prefers-reduced-motion:reduce){
+    .glass::after,.stat,.jelly-anchor,.hero-drop,.jelly-tentacles,.cursor,.stat-ico.poking{animation:none!important}
+  }
+  /* ---------- 气泡小镇窗口 ---------- */
+  .town{position:fixed;right:24px;bottom:58px;width:340px;height:250px;z-index:2147483000;background:rgba(244,252,255,.92);border:1px solid rgba(255,255,255,.96);border-radius:14px;box-shadow:0 14px 40px rgba(10,80,120,.28),inset 0 1px 0 #fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;overflow:hidden;transition:box-shadow .2s}
+  .town.hide{display:none}
+  .town.min{height:38px}
+  .town.min .town-body{display:none}
+  .town.dragging{box-shadow:0 20px 52px rgba(10,80,120,.4);transition:none}
+  .town-bar{height:38px;flex:0 0 38px;display:flex;align-items:center;gap:8px;padding:0 10px;cursor:grab;user-select:none;touch-action:none;background:linear-gradient(180deg,rgba(18,72,73,.94),rgba(10,50,51,.92));border-bottom:1px solid rgba(160,224,221,.28)}
+  .town.dragging .town-bar{cursor:grabbing}
+  .town-dot{width:9px;height:9px;border-radius:50%;background:#3fa5a0;box-shadow:inset 0 0 0 1px rgba(159,224,221,.5)}
+  .town-title{font-size:12px;color:#cdeee9;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .town-btn{border:none;background:rgba(159,224,221,.14);color:#cdeee9;width:20px;height:20px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+  .town-btn:hover{background:#2c8585;color:#fff}
+  .town-body{position:relative;flex:1;min-height:0;background:#124748}
+  #townCv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+  .town-hud{position:absolute;left:8px;bottom:6px;font-size:10px;color:#0b6384;background:rgba(255,255,255,.72);border-radius:6px;padding:3px 7px;pointer-events:none;line-height:1.4}
+  .town-move{position:absolute;right:8px;bottom:6px;display:none;flex-direction:column;gap:3px;z-index:2}
+  .town-move.on{display:flex}
+  .town-move button{width:26px;height:20px;border:1px solid rgba(30,143,184,.35);background:rgba(255,255,255,.82);color:#0b6384;border-radius:5px;font-size:11px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;touch-action:none}
+  .town-move button:hover,.town-move button.hold{background:#1e8fb8;color:#fff}
+  .town-frag{position:absolute;inset:0;background:rgba(8,58,80,.42);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .22s}
+  .town-frag.on{opacity:1;pointer-events:auto}
+  .town-frag .paper{background:#fffdf3;border-radius:5px;padding:12px 14px;max-width:100%;max-height:100%;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.22);border:1px solid #e6dcc0;transform:rotate(-.6deg)}
+  .town-frag .paper h4{font-size:13px;color:#0d5a78;margin-bottom:6px}
+  .town-frag .paper p{font-size:11px;color:#4a6b7c;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+  .town-frag .paper a{color:#0b6384;text-decoration:underline;overflow-wrap:anywhere}
+  .town-frag .paper .close{display:block;margin:9px 0 0 auto;border:1px solid #cfe3ec;background:#f2fafc;color:#0b6384;border-radius:5px;font-size:10px;padding:3px 9px;cursor:pointer}
+  .town-reopen{position:fixed;right:24px;bottom:58px;z-index:2147483000;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.86);color:#0b6384;border-radius:99px;padding:7px 13px;font-size:12px;box-shadow:0 6px 18px rgba(10,80,120,.22);cursor:pointer;display:none}
+  .town-reopen.on{display:block}
+  .town-reopen:hover{background:#1e8fb8;color:#fff}
+  /* 圆窗形态：画布铺满整个正圆，标题栏移到圆外右上，只留三个圆按钮 */
+  .town.round{width:280px;height:280px;border-radius:50%;background:#124748;border:1px solid rgba(159,224,221,.55);box-shadow:0 14px 40px rgba(6,52,60,.4),inset 0 0 0 4px rgba(10,48,50,.55),inset 0 0 0 6px rgba(159,224,221,.2);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
+  .town.round .town-bar{position:absolute;inset:0;width:auto;height:auto;display:block;padding:0;background:none;border:none;z-index:6;cursor:default;pointer-events:none}
+  .town.round.dragging .town-bar{cursor:grab}
+  .town.round .town-dot,.town.round .town-title{display:none}
+  /* 三个按钮沿圆周排列：返回(顶偏左) → 切形状(右上) → 关闭(右侧)，顺序不变 */
+  .town.round .town-btn{position:absolute;width:26px;height:26px;border-radius:50%;font-size:14px;background:#cfe9f4;color:#124a4b;border:1px solid rgba(159,224,221,.6);box-shadow:0 2px 8px rgba(6,52,60,.35);transform:translate(-50%,-50%);margin:0;pointer-events:auto}
+  .town.round #townBack{left:201px;top:-12px}
+  .town.round #townShape{left:237px;top:8px}
+  .town.round #townClose{left:267px;top:37px}
+  .town.round .town-btn:hover{background:#9fe0dd;color:#0a3233}
+  .town.round .town-min{display:none}
+  .town.round .town-body{position:absolute;inset:0;width:100%;height:100%;background:#124748;border-radius:50%;overflow:hidden;cursor:grab}
+  .town.round.dragging .town-body{cursor:grabbing}
+  .town.round #townCv{width:100%;height:100%;object-fit:fill}
+  .town.round .town-hud{display:none}
+  .town.round .town-move{right:20px;bottom:56px}
+  .town.round .town-frag{padding:12px}
+  @media(max-width:900px){
+    .town{right:12px!important;bottom:12px!important;width:min(92vw,340px)}
+    .town-reopen{right:12px!important;bottom:12px!important}
+    .town.round{width:min(92vw,280px);height:min(92vw,280px)}
+  }
+  @media(max-width:900px){
+    /* 收起时整块面板移出屏幕，只让竖条贴住右边缘，不再露出半截面板压正文 */
+    aside{width:min(88vw,356px);transform:translateX(100%)}
+    .app.side-collapsed aside{transform:translateX(0)}
+    /* 展开后收起键仍留在左侧竖条位置（正文已宽度为 0，不会挡内容），用户点它收起 */
+    .app.side-collapsed .content{width:0}
+    .content{width:100%;padding:22px 16px 80px}
+    /* 音符在提示标签左边，一起贴左下角；缩小避免占屏 */
+    .bottom-hint{left:12px;bottom:12px;gap:7px}
+    .sound{width:32px;height:32px;flex-basis:32px;font-size:13px}
+    .hero h1{font-size:22px}
+    .hint{font-size:10px}
+    .bg-switch{left:12px;bottom:48px;max-width:calc(100% - 24px)}
+    .bg-switch button{padding:4px 8px;font-size:10px}
+  }
+  /* ===== hero 里的皮肤切换：默认收起，点「更换皮肤」展开 ===== */
+  .hero .skin-picker{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .hero .skin-toggle{border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.66);color:#0b7194;border-radius:99px;padding:5px 10px;font-size:12px;line-height:1.2;cursor:pointer;transition:.2s;white-space:nowrap;box-shadow:0 2px 5px rgba(20,100,140,.08)}
+  .hero .skin-toggle:hover{background:#8fd8f0;color:#083f58;transform:translateY(-2px)}
+  .hero .skin-arrow{display:inline-block;font-size:10px;transition:transform .2s}
+  .hero .skin-picker.open .skin-arrow{transform:rotate(180deg)}
+  .hero .bg-switch{display:none;position:static;left:auto;bottom:auto;max-width:none;width:auto;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;gap:5px;flex-wrap:wrap}
+  .hero .skin-picker.open .bg-switch{display:flex}
+  .app.deep-sea .hero .skin-toggle{background:rgba(30,88,120,.5);border-color:rgba(140,205,230,.3);color:#a8dcf0;box-shadow:none}
+  .app.deep-sea .hero .skin-toggle:hover{background:rgba(60,150,190,.55);color:#eafaff}
+  .app.deep-sea .hero .bg-switch{background:transparent;border:0;border-radius:0;box-shadow:none}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- 程序化外景：天空 / 云 / 远山 / 湖面 / 草坡 / 气泡 -->
+  <canvas class="layers" id="bg"></canvas>
+  <!-- 细碎闪亮的装饰 -->
+  <canvas class="layers" id="sparkle"></canvas>
+  <!-- 点击涟漪 -->
+  <canvas class="layers" id="ripple"></canvas>
+
+  <!-- 位移滤镜：让整幅画面在点击处真实变形 -->
+  <svg class="fx-defs" aria-hidden="true">
+    <filter id="rippleFx" filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage id="rippleMap" href="" x="-9999" y="-9999" width="1" height="1" preserveAspectRatio="none" result="map"></feImage>
+      <feDisplacementMap id="rippleDisp" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+    </filter>
+  </svg>
+
+  <main class="content" id="content">
+    <div class="wrap">
+      <section class="glass hero">
+        <h1><span class="h1-pre"><span class="hero-drop"></span> 项目入库工作 ・ 稳步推进中</span><span class="h1-main">✧ ・ 随便看看 ・ ✧</span></h1>
+        <div class="sub" aria-hidden="true"><span id="typing"></span><span class="cursor"></span></div>
+        <div class="badges">
+          <span class="badge">✦ 点一下，我就晃你！</span>
+          <div class="skin-picker" id="skinPicker">
+            <button class="skin-toggle" id="skinToggle" type="button" aria-expanded="false" aria-controls="bgSwitch">更换皮肤 <span class="skin-arrow">▾</span></button>
+            <div class="bg-switch" id="bgSwitch" role="group" aria-label="更换皮肤">
+              <button type="button" data-bg="base" class="on">浅海呼吸光</button>
+              <button type="button" data-bg="d">昼夜流转</button>
+              <button type="button" data-bg="deep">深海剪影</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass about">
+        <h2>✦ 关于我 <small>About</small></h2>
+        <ul>
+          <li>正在做一点小项目，放在作品与实验里</li>
+          <li>暂时只有一个游戏哦 ☄ ・ ☂︎</li>
+          <li>点一下气泡小镇也很好玩哦(ฅ´ω`ฅ) ・ ・ ・</li>
+        </ul>
+      </section>
+
+      <section class="glass stats-panel">
+        <h2><span class="jelly-anchor" role="button" tabindex="0" aria-label="水母"><svg class="stat-ico" viewBox="0 0 70 100" aria-hidden="true"><g transform="translate(-220,-75)"><path d="M225 120 C225 90 238 80 255 80 C272 80 285 90 285 120 C278 114 271 122 264 117 C257 123 250 114 243 120 C236 115 230 121 225 120 Z" fill="#B5D4F4" fill-opacity="0.85" stroke="#378ADD" stroke-width="2.2" stroke-linejoin="round"/><circle cx="243" cy="101" r="3.4" fill="#fff" fill-opacity="0.9"/><circle cx="258" cy="94" r="2.4" fill="#fff" fill-opacity="0.9"/><circle cx="270" cy="104" r="3" fill="#fff" fill-opacity="0.9"/><g class="jelly-tentacles"><path d="M237 121 C234 138 241 152 236 170" fill="none" stroke="#378ADD" stroke-width="2.6" stroke-linecap="round"/><path d="M250 120 C253 140 246 154 251 174" fill="none" stroke="#378ADD" stroke-width="2.6" stroke-linecap="round"/><path d="M263 120 C266 138 259 152 264 170" fill="none" stroke="#378ADD" stroke-width="2.6" stroke-linecap="round"/><path d="M276 121 C273 137 280 150 275 165" fill="none" stroke="#378ADD" stroke-width="2.6" stroke-linecap="round"/></g></g></svg></span>数字 <small>Profile stats</small></h2>
+        <div class="stats">
+          <div class="stat"><b id="n1">0</b><span>Games · 游戏</span></div>
+          <div class="stat"><b id="n2">0</b><span>Repositories · 项目</span></div>
+          <div class="stat"><b id="n3">0</b><span>Tags · 标签</span></div>
+        </div>
+      </section>
+
+      <section class="glass">
+        <h2>✧ 作品与实验 <small id="mainCount"></small></h2>
+        <div class="entry-card post" data-id="cyber-creatures" role="button" tabindex="0" aria-expanded="false">
+          <div class="pt"><a class="title-link" href="games/code-life.html" title="打开数字生命"><span class="t1">数字生命</span> <span>· 游戏</span></a></div>
+          <div class="pd">20 种公式生物、自定义公式、星光与黑白皮肤 </div>
+          <div class="meta"><span class="date">2026-12-05 02:50:00</span><button type="button" class="tag" data-tag="数字生命" aria-pressed="false">#数字生命</button><button type="button" class="tag" data-tag="数字" aria-pressed="false">#数字</button><button type="button" class="tag" data-tag="可互动" aria-pressed="false">#可互动</button></div>
+          <div class="detail">点击标题进入游戏世界。20 种公式生物、万能生物与自定义公式可切换，支持星光与黑白背景皮肤切换；参数可实时调整；点「复制这个生命的链接」，链接会记住你此刻调出的生命。</div>
+        </div>
+        <div class="posts" id="posts"></div>
+      </section>
+    </div>
+  </main>
+
+  <aside id="aside" aria-label="标签索引">
+    <button class="fold" id="fold" title="展开/收起标签栏" aria-label="展开或收起标签栏" aria-expanded="false">标签索引 ›</button>
+    <div class="aside-head">
+      <h3>🏷 标签索引</h3>
+      <p>点标签筛选内容 · 可多选 · 再点一次取消</p>
+    </div>
+    <div class="search"><input id="search" type="text" placeholder="搜索标题、内容或标签…" autocomplete="off" aria-label="搜索作品"></div>
+    <div class="tagcloud" id="tagcloud" role="group" aria-label="按标签筛选"></div>
+    <div class="result-head"><span aria-live="polite">找到 <b id="hit">0</b> 条</span><button class="clear" id="clear">清除筛选</button></div>
+    <div class="result-list" id="results"></div>
+  </aside>
+
+  <div class="bottom-hint">
+    <button class="sound" id="sound" title="气泡音效开关" aria-label="气泡音效开关" aria-pressed="true">♫</button>
+    <div class="hint">✦ 点击画面任意处：水波 · 气泡声 · 生成新肥皂泡</div>
+  </div>
+
+  <!-- 气泡小镇：可拖动的小窗；街道随 posts 长房子，点卡片派水母进屋 -->
+  <button class="town-reopen" id="townReopen" type="button" aria-label="打开气泡小镇">▦ 气泡小镇</button>
+  <section class="town" id="town" aria-label="气泡小镇">
+    <div class="town-bar" id="townBar" title="拖动移动窗口">
+      <span class="town-dot"></span>
+      <span class="town-title" id="townTitle">深海小镇</span>
+      <button class="town-btn" id="townBack" type="button" title="返回街道" aria-label="返回街道" hidden>‹</button>
+      <button class="town-btn" id="townShape" type="button" title="切换窗口形状" aria-label="切换窗口形状">◯</button>
+      <button class="town-btn town-min" id="townMin" type="button" title="最小化" aria-label="最小化">－</button>
+      <button class="town-btn" id="townClose" type="button" title="关闭" aria-label="关闭">×</button>
+    </div>
+    <div class="town-body">
+      <canvas id="townCv" width="320" height="212" aria-label="气泡小镇画面"></canvas>
+      <div class="town-move" id="townMove" aria-label="房间内前后移动">
+        <button id="townFwd" type="button" title="向前走（W）" aria-label="向前走">▲</button>
+        <button id="townBack2" type="button" title="向后走（S）" aria-label="向后走">▼</button>
+      </div>
+      <div class="town-hud" id="townHud">点击作品卡片，水母会走向对应的房子</div>
+      <div class="town-frag" id="townFrag" role="dialog" aria-label="内容碎片">
+        <div class="paper"><h4 id="fragTitle"></h4><p id="fragText"></p><button class="close" id="fragClose" type="button">收起</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 子页面内嵌窗口：点作品入口后在本页内打开，圆窗小镇继续浮在最上层 -->
+  <div class="embed-layer" id="embedLayer" role="dialog" aria-label="子页面内嵌窗口">
+    <div class="embed-bar">
+      <span class="eb-ic">✨</span>
+      <span class="eb-title" id="embedTitle">子页面</span>
+      <button class="eb-close" id="embedClose" type="button" title="返回小镇主页">← 返回小镇主页</button>
+    </div>
+    <div class="embed-frame-wrap"><iframe id="embedFrame" title="子页面" allow="autoplay; fullscreen"></iframe></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============ 内容数据（维护这里即可） ============
+     作品版式已保留。以后发布真正的作品，只需往下面的 posts 数组里加对象，
+     卡片长什么样、标签怎么生成、数量怎么统计，全都不用再改。格式如下：
+
+     {
+       id:    'my-game',              // 唯一英文标识，别和别的重复
+       title: '作品标题',
+       url:   'games/你的页面.html',  // 点标题打开的内嵌页面；和赛博生物一样在本页窗口里打开
+       desc:  '一句话简介（列表里显示）',
+       tags:  ['标签1', '标签2'],     // 右侧标签索引会自动生成，无需手动维护
+       date:  '2026-11-30 01:53:19', // 支持精确到秒；也可用下面的 nowStamp() 自动填当前时间
+       kind:  '项目',                // 项目 / 作品 / 设计 / 研究 / 随笔 …
+       detail:'点开卡片后展开的详细说明'
+     }
+
+     当前作品数为 0，所以数组留空；页面会显示一张占位卡片，版式原样保留。 */
+  const posts = [
+  ];
+
+  /* 生成带时分秒的时间戳：new Date() 本地时间，格式 YYYY-MM-DD HH:MM:SS */
+  function nowStamp(){
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  const app = document.getElementById('app');
+  const postsEl = document.getElementById('posts');
+  const resultsEl = document.getElementById('results');
+  const tagcloudEl = document.getElementById('tagcloud');
+  const searchEl = document.getElementById('search');
+  const hitEl = document.getElementById('hit');
+  const mainCountEl = document.getElementById('mainCount');
+  const soundBtn = document.getElementById('sound');
+
+  /* ============ 标签系统 ============ */
+  /* 标签规范化：去首尾空白、丢弃空标签、同一条内去重；某条作品漏写 tags 也不会崩 */
+  const str = v => v == null ? '' : String(v);
+  function normalizeTags(raw){
+    const out = [], seen = new Set();
+    if(!raw || typeof raw.forEach !== 'function') return out;
+    raw.forEach(t => {
+      const s = str(t).trim();
+      if(!s || seen.has(s)) return;
+      seen.add(s); out.push(s);
+    });
+    return out;
+  }
+  /* 入口卡（赛博生物）不算 posts 里的作品数，但也是一条可筛选内容：
+     点它卡片上的标签 → 右侧索引高亮同名标签，并列出它自己。 */
+  const indexEntryCard = document.querySelector('.entry-card.post');
+  const featureEntry = indexEntryCard ? (function(){
+    const txt = sel => { const el = indexEntryCard.querySelector(sel); return el ? el.textContent.trim() : ''; };
+    const tags = Array.from(indexEntryCard.querySelectorAll('.meta .tag[data-tag]'))
+      .map(el => String(el.dataset.tag || '').trim()).filter(Boolean);
+    const link = indexEntryCard.querySelector('.title-link');
+    return {
+      id: 'cyber-creatures',
+      title: txt('.t1') || '赛博生物',
+      kind: txt('.pt .title-link span:not(.t1)').replace(/^·\s*/, '') || '可互动网页',
+      url: link ? (link.getAttribute('href') || '') : '',   // 和其它作品一样：标题链接的内嵌地址
+      desc: txt('.pd'),
+      date: txt('.date'),
+      tags: normalizeTags(tags),
+      detail: txt('.detail')
+    };
+  })() : null;
+  const indexEntries = featureEntry ? [featureEntry, ...posts] : posts.slice();
+
+  const tagCount = Object.create(null);              // 无原型对象：标签名即使是 constructor / __proto__ 也不会撞上原型链
+  indexEntries.forEach(p => {
+    p.tags = normalizeTags(p.tags);
+    p.tags.forEach(t => { tagCount[t] = (tagCount[t] || 0) + 1; });
+  });
+  /* 预拼搜索文本：输入时不再每次重新拼接；字段缺失时也不会出现 "undefined" 字样 */
+  const searchText = new Map();
+  indexEntries.forEach(p => searchText.set(p, [p.title, p.desc, p.kind, p.tags.join(' '), p.detail].map(str).join(' ').toLowerCase()));
+  const tagNames = Object.keys(tagCount).sort((a,b) => tagCount[b] - tagCount[a] || a.localeCompare(b,'zh'));
+  const activeTags = new Set();
+  const openIds = new Set();                         // 记住展开过的卡片：重新筛选后不会折回去
+  let placeholderOpen = false;
+
+  tagNames.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'tchip';
+    b.type = 'button';
+    b.dataset.tag = t;
+    b.setAttribute('aria-pressed', 'false');
+    b.textContent = t;                               // 用 textContent 渲染标签名：含 < > & 也不会被当成 HTML 执行
+    const i = document.createElement('i');
+    i.textContent = tagCount[t];
+    b.appendChild(i);
+    b.addEventListener('click', e => { e.stopPropagation(); toggleTag(t); });
+    tagcloudEl.appendChild(b);
+  });
+  if(!tagNames.length){
+    const tip = document.createElement('div');
+    tip.className = 'empty tip-empty';
+    tip.textContent = '发布作品并写上标签后，它们会自动出现在这里 ✦';
+    tagcloudEl.appendChild(tip);
+  }
+
+  function esc(s){ return str(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  function highlight(text, q){
+    text = str(text);
+    if(!q) return esc(text);
+    const lower = text.toLowerCase(), ql = q.toLowerCase();
+    const i = lower.indexOf(ql);
+    if(i < 0 || lower.length !== text.length) return esc(text);   // 大小写映射改变长度时放弃高亮，避免错位
+    return esc(text.slice(0,i)) + '<mark>' + esc(text.slice(i,i+q.length)) + '</mark>' + esc(text.slice(i+q.length));
+  }
+
+  function filtered(){
+    const q = searchEl.value.trim().toLowerCase();
+    /* 没有任何筛选条件时结果区保持空：点标签/搜索才出内容，"清除筛选"才能真的清掉 */
+    if(activeTags.size === 0 && !q) return [];
+    return indexEntries.filter(p => {
+      const tagOK = activeTags.size === 0 || p.tags.some(t => activeTags.has(t));
+      if(!tagOK) return false;
+      if(!q) return true;
+      return searchText.get(p).indexOf(q) >= 0;
+    });
+  }
+
+  /* 主列表和侧栏不是一回事：侧栏只显示"筛选结果"，没筛选就空着；
+     主列表是作品展示区，没筛选时展示全部作品（作品不该被藏起来）。
+     入口卡已在正文顶部单列，这里排除它，避免同一张卡渲染两遍。 */
+  function mainList(){
+    const q = searchEl.value.trim().toLowerCase();
+    const base = (activeTags.size === 0 && !q) ? posts : filtered();
+    return base.filter(p => p !== featureEntry);
+  }
+
+  /* 作品数量按实际可见的作品算：赛博生物入口卡也算 1 件，以后 posts 加一条就自动 +1 */
+  const cardById = new Map();                        // id → 卡片元素；侧栏点击定位时直接查表，不再拼选择器
+  function render(){
+    const list = filtered(), shown = mainList(), q = searchEl.value.trim();
+    hitEl.textContent = list.length;
+    mainCountEl.textContent = '作品 ' + indexEntries.length;
+    tagcloudEl.querySelectorAll('.tchip').forEach(el => {
+      const on = activeTags.has(el.dataset.tag);
+      el.classList.toggle('on', on);                  // 选中样式必须跟着状态走，不然只有 aria 变了、看着没反应
+      el.setAttribute('aria-pressed', String(on));
+    });
+
+    /* 还没有任何作品时，放一张占位卡片，把版式原样展示出来；
+       有作品但筛选没命中时，才显示"换个关键词"。 */
+    postsEl.innerHTML = posts.length === 0
+      ? `<article class="post post-placeholder${placeholderOpen ? ' open' : ''}" tabindex="0" role="button" aria-expanded="${placeholderOpen}">
+           <div class="pt">下一个是什么呢？ <span>· 项目</span></div>
+           <div class="pd">是什么呢？哪个好呢？</div>
+           <div class="meta"><span class="date">202？-？-？</span><button class="tag" disabled>#标签</button><button class="tag" disabled>#标签</button></div>
+           <div class="detail">点开作品卡片可以展开详细说明；点标签可以在右侧筛选同类内容。</div>
+         </article>`
+      : shown.length ? shown.map(p => {
+        const open = openIds.has(p.id);
+        return `
+      <article class="post${open ? ' open' : ''}" data-id="${esc(p.id)}" tabindex="0" role="button" aria-expanded="${open}">
+        <div class="pt">${p.url
+          ? `<a class="title-link" href="${esc(p.url)}" data-id="${esc(p.id)}" data-title="${esc(p.title)}" title="打开${esc(p.title)}"><span class="t1">${highlight(p.title,q)}</span> <span>· ${esc(p.kind)}</span></a>`
+          : `${highlight(p.title,q)} <span style="font-weight:400;color:#7fa2b2;font-size:11px">· ${esc(p.kind)}</span>`}</div>
+        <div class="pd">${highlight(p.desc,q)}</div>
+        <div class="meta"><span class="date">${esc(p.date)}</span>${p.tags.map(t=>`<button type="button" class="tag${activeTags.has(t)?' on':''}" data-tag="${esc(t)}" aria-pressed="${activeTags.has(t)}">#${esc(t)}</button>`).join('')}</div>
+        <div class="detail">${esc(p.detail)}</div>
+      </article>`; }).join('')
+      : (list.length
+          ? '<div class="empty">上面那张卡片就是符合这个筛选的作品 ✦</div>'
+          : '<div class="empty">这个组合下还没有内容 —— 换个标签或关键词试试 ✦</div>');
+
+    resultsEl.innerHTML = list.length ? list.map(p => `
+      <div class="ritem" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="定位到作品：${esc(p.title)}">
+        <div class="rt">${highlight(p.title,q)}</div>
+        <div class="rd">${highlight(p.desc,q)}</div>
+        <div class="rTags">${p.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>
+      </div>`).join('') : '<div class="empty">' + (
+        activeTags.size === 0 && !q ? '点击标签，或在上面搜索，相关的内容就会出现在这里 ✦'
+        : indexEntries.length ? '没有匹配的内容' : '还没有作品，第一件发布后就会出现在这里 ✦'
+      ) + '</div>';
+
+    cardById.clear();
+    postsEl.querySelectorAll('.post[data-id]').forEach(el => cardById.set(el.dataset.id, el));
+    if(featureEntry && indexEntryCard) cardById.set(featureEntry.id, indexEntryCard);
+    /* 卡片标签和侧栏 chip 共用 activeTags：点哪边都同步高亮 */
+    if(indexEntryCard) indexEntryCard.querySelectorAll('.meta .tag[data-tag]').forEach(el => {
+      const on = activeTags.has(el.dataset.tag);
+      el.classList.toggle('on', on);
+      el.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function setOpen(card, open){
+    card.classList.toggle('open', open);
+    card.setAttribute('aria-expanded', String(open));
+    const id = card.dataset.id;
+    /* 只有真正的占位卡才写 placeholderOpen：以前任何没有 id 的卡（入口卡也是）点了
+       都会把"展开"记到占位卡头上，之后每次重绘占位卡都自带详情。 */
+    if(id){ if(open) openIds.add(id); else openIds.delete(id); }
+    else if(card.classList.contains('post-placeholder')) placeholderOpen = open;
+  }
+  function focusCard(id){
+    const target = cardById.get(id);
+    if(!target) return;
+    setOpen(target, true);
+    target.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  /* 事件委托：卡片/标签/侧栏条目统一在容器上监听，重新渲染后不用再逐个绑定 */
+  postsEl.addEventListener('click', e => {
+    const tag = e.target.closest('.tag');
+    if(tag){ if(!tag.disabled) toggleTag(tag.dataset.tag); return; }
+    /* 标题链接：和内嵌窗统一处理（打开作品页面），不展开/收起卡片 */
+    if(e.target.closest('.title-link')) return;
+    const card = e.target.closest('.post');
+    if(card){
+      /* 正在拖选文字（想复制）→ 不动卡片 */
+      const sel = window.getSelection && window.getSelection();
+      if(sel && !sel.isCollapsed) return;
+      /* 展开时点文字部分不收起，方便复制；收起时点文字仍可展开 */
+      if(card.classList.contains('open') && e.target.closest('.pt,.pd,.detail')) return;
+      setOpen(card, !card.classList.contains('open'));
+      if(!card.classList.contains('post-placeholder')) townVisitById(card.dataset.id);
+      else Town.visit(0);                            // 占位卡：派水母去第一间演示房
+    }
+  });
+  postsEl.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    if(e.target.closest('.tag, button')) return;              // 标签按钮自己响应 Enter/Space
+    const card = e.target.closest('.post');
+    if(!card) return;
+    e.preventDefault();
+    setOpen(card, !card.classList.contains('open'));
+  });
+  resultsEl.addEventListener('click', e => {
+    const el = e.target.closest('.ritem');
+    if(!el) return;
+    focusCard(el.dataset.id);
+    /* 侧栏结果里的赛博生物：水母直接进「游戏世界」房间，而不是随便一间演示房 */
+    if(el.dataset.id === 'cyber-creatures' && window.__aeroTownBridge){
+      try{ window.__aeroTownBridge.enterGame(); return; }catch(_){}
+    }
+    townVisitById(el.dataset.id);
+  });
+  resultsEl.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target.closest('.ritem');
+    if(!el) return;
+    e.preventDefault(); focusCard(el.dataset.id);
+  });
+
+  function toggleTag(t){
+    if(activeTags.has(t)) activeTags.delete(t); else activeTags.add(t);
+    render();
+  }
+  let searchTimer = 0;
+  searchEl.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(render, 120); });   // 防抖：连续输入只重绘一次
+  document.getElementById('clear').addEventListener('click', e => {
+    e.stopPropagation(); activeTags.clear(); searchEl.value = ''; render();
+  });
+  /* 入口卡上的标签：和侧栏 chip 走同一个 toggleTag（不进游戏、不展开详情） */
+  if(indexEntryCard) indexEntryCard.querySelectorAll('.meta .tag[data-tag]').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); toggleTag(el.dataset.tag); });
+    el.addEventListener('keydown', e => {
+      if(e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault(); e.stopPropagation(); toggleTag(el.dataset.tag);
+    });
+  });
+  const foldBtn = document.getElementById('fold');
+  /* aria-expanded 说的是"侧栏此刻能不能看见"：宽屏默认展开，窄屏(<900px)默认收在屏幕外、点开才可见 */
+  const mqNarrow = window.matchMedia('(max-width:900px)');
+  function syncFoldAria(){
+    const collapsed = app.classList.contains('side-collapsed');
+    foldBtn.setAttribute('aria-expanded', String(mqNarrow.matches ? collapsed : !collapsed));
+  }
+  foldBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    const collapsed = app.classList.toggle('side-collapsed');
+    foldBtn.textContent = collapsed ? '‹ 标签索引' : '标签索引 ›';
+    syncFoldAria();
+  });
+  if(mqNarrow.addEventListener) mqNarrow.addEventListener('change', syncFoldAria);
+  else if(mqNarrow.addListener) mqNarrow.addListener(syncFoldAria);
+  syncFoldAria();
+  render();
+  /* Tags 统计跟着实际标签数量走：右侧「标签索引」里有几种标签，这里就显示几（入口卡和已发布作品的标签都算） */
+  count('n3', tagNames.length);
+
+  /* ============ 打字机 ============ */
+  const lines = ['thanks for visiting ~', 'ﾟ･｡ ﾟ･｡ ﾟ･｡ ﾟ･｡ ﾟ･｡ ﾟ･｡', '✧ ・ ✦ ・ ✧ ・ ✦ ・ ✧ ・ ✦', '○ ・ ○ ・ ○ ・ ○ ・ ○ ・ ○', '~ ~ ~ ・ ~ ~ ~ ・ ~ ~ ~', '・ ・ ・ ・ ・ ・ ・ ・ ・ ・', '☄ ｡ﾟ･ ・ ・ ・ ☄ ｡ﾟ･'];
+  const typingEl = document.getElementById('typing');
+  let li = 0, ci = 0;
+  (function type(){
+    if(ci <= lines[li].length){ typingEl.textContent = lines[li].slice(0, ci++); setTimeout(type, 160); }
+    else setTimeout(() => { li = (li+1) % lines.length; ci = 0; type(); }, 2200);
+  })();
+
+  /* ============ 数字滚动 ============ */
+  function count(id, n){
+    const el = document.getElementById(id); let v = 0;
+    const timer = setInterval(() => { v = Math.min(n, v + Math.ceil(n/45)); el.textContent = v; if(v >= n) clearInterval(timer); }, 28);
+  }
+  /* 统计数字跟着实际内容走，不再写死：Games=标题后缀是「游戏」的条目，Repositories=其余作品 */
+  const gameCount = indexEntries.filter(p => /游戏/.test(str(p.kind))).length;
+  count('n1', gameCount); count('n2', indexEntries.length - gameCount);
+
+  /* ============ 音效引擎：WebAudio 现场合成（单总线 · 声部上限 · 节点生命周期 · 挂起/恢复） ============ */
+  const Sfx = (function(){
+    let ctx = null, master = null, wet = null, enabled = true, voices = 0, lastBubble = 0, lastPoke = 0;
+    const MAX_VOICES = 24;                           // 同时发声的声部上限：连点再快也不会无限建节点
+    function ensure(){                              // 懒创建：第一次真正要发声时才建 AudioContext（符合浏览器自动播放策略）
+      if(ctx) return ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      try{ ctx = new AC(); }catch(err){ ctx = null; return null; }
+      master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);   // 唯一出口：所有声音都经 master
+      // 一点点的水下混响，用衰减噪声生成脉冲响应
+      const len = Math.floor(ctx.sampleRate * 0.32), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for(let ch = 0; ch < 2; ch++){
+        const d = buf.getChannelData(ch);
+        for(let i = 0; i < len; i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/len, 3.2);
+      }
+      const conv = ctx.createConvolver(); conv.buffer = buf;
+      const wetGain = ctx.createGain(); wetGain.gain.value = 0.16;
+      conv.connect(wetGain).connect(master);
+      wet = conv;
+      return ctx;
+    }
+    function ready(){
+      const c = ensure(); if(!c || c.state === 'closed') return null;
+      if(c.state === 'suspended') c.resume().catch(() => {});   // resume 是异步的，必须接住拒绝
+      return c;
+    }
+    /* 声部登记：最后一个声源结束时自动断开全部节点并释放名额；setTimeout 兜底，防止 onended 不触发 */
+    function register(c, lastSource, nodes, endAt){
+      if(voices >= MAX_VOICES) return false;
+      voices++;
+      let done = false;
+      const release = () => {
+        if(done) return; done = true;
+        voices = Math.max(0, voices - 1);
+        nodes.forEach(n => { try{ n.disconnect(); }catch(e){} });
+      };
+      if(lastSource) lastSource.onended = release;
+      setTimeout(release, Math.max(60, (endAt - c.currentTime) * 1000 + 150));
+      return true;
+    }
+    function bubble(big){
+      if(!enabled) return;
+      const now = performance.now();
+      if(now - lastBubble < 70) return;              // 节流：同一时刻最多一个气泡声
+      const c = ready(); if(!c) return;
+      lastBubble = now;
+      const t = c.currentTime;
+      const base = big ? 150 + Math.random()*70 : 380 + Math.random()*260;
+      const dur = big ? 0.30 : 0.17;
+      const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(base, t);
+      o.frequency.exponentialRampToValueAtTime(base * (big ? 2.5 : 2.0), t + dur*0.36);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(big ? 0.30 : 0.17, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);   // exponentialRamp 的目标永远 > 0
+      f.type = 'lowpass'; f.frequency.value = big ? 1500 : 3400;
+      o.connect(f); f.connect(g); g.connect(master); g.connect(wet);
+      // 破裂的一点点"啵"
+      const o2 = c.createOscillator(), g2 = c.createGain();
+      o2.type = 'triangle';
+      o2.frequency.setValueAtTime(base*3.2, t + dur*0.28);
+      o2.frequency.exponentialRampToValueAtTime(base*1.1, t + dur*0.72);
+      g2.gain.setValueAtTime(0.0001, t + dur*0.28);
+      g2.gain.exponentialRampToValueAtTime(big ? 0.07 : 0.04, t + dur*0.34);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + dur*0.85);
+      o2.connect(g2); g2.connect(master); g2.connect(wet);
+      const endAt = t + dur + 0.03;
+      if(!register(c, o2, [o, f, g, o2, g2], endAt)) return;   // 名额已满：直接放弃这一声，不启动
+      o.start(t); o.stop(endAt);
+      o2.start(t + dur*0.28); o2.stop(endAt);
+    }
+    function poke(level){
+      if(!enabled) return;
+      const now = performance.now();
+      if(now - lastPoke < 45) return;
+      const c = ready(); if(!c) return;
+      lastPoke = now;
+      const t = c.currentTime;
+      const base = 620 + Math.min(level, 8) * 70 + Math.random()*40;
+      const dur = 0.12;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(base, t);
+      o.frequency.exponentialRampToValueAtTime(base * 1.9, t + dur*0.5);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.009);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master); g.connect(wet);
+      const endAt = t + dur + 0.02;
+      if(!register(c, o, [o, g], endAt)) return;
+      o.start(t); o.stop(endAt);
+    }
+    function setEnabled(on){
+      enabled = !!on;
+      if(!ctx) return;                               // 还没建过 AudioContext：等第一次发声再建
+      if(enabled){ if(ctx.state === 'suspended') ctx.resume().catch(() => {}); }
+      else if(ctx.state === 'running') ctx.suspend().catch(() => {});   // 关掉音效就真正挂起，不让音频线程空转
+    }
+    /* 页面隐藏时挂起、回来后按开关状态恢复 */
+    document.addEventListener('visibilitychange', () => {
+      if(!ctx) return;
+      if(document.hidden){ if(ctx.state === 'running') ctx.suspend().catch(() => {}); }
+      else if(enabled && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    });
+    return { bubble, poke, setEnabled, isEnabled: () => enabled };
+  })();
+  soundBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    Sfx.setEnabled(!Sfx.isEnabled());
+    const on = Sfx.isEnabled();
+    soundBtn.classList.toggle('off', !on);
+    soundBtn.textContent = on ? '♫' : '♪';
+    soundBtn.setAttribute('aria-pressed', String(on));
+    if(on) Sfx.bubble(false);
+  });
+
+  /* ============ 位移图：生成一次，靠缩放/平移模拟扩散 ============ */
+  const mapCanvas = document.createElement('canvas');
+  mapCanvas.width = mapCanvas.height = 256;
+  (function makeMap(){
+    const c = mapCanvas.getContext('2d'), img = c.createImageData(256,256), d = img.data;
+    for(let y=0;y<256;y++) for(let x=0;x<256;x++){
+      const dx = (x-127.5)/127.5, dy = (y-127.5)/127.5;
+      const r = Math.min(1, Math.hypot(dx,dy));
+      const wave = Math.sin(r * Math.PI * 7) * Math.exp(-r*2.1);
+      const inv = r > 0.0001 ? 1/r : 0;
+      const i = (y*256+x)*4;
+      d[i]   = Math.max(0, Math.min(255, 128 + dx*inv*wave*118));
+      d[i+1] = Math.max(0, Math.min(255, 128 + dy*inv*wave*118));
+      d[i+2] = 128;
+      d[i+3] = 255;
+    }
+    c.putImageData(img,0,0);
+    const url = mapCanvas.toDataURL();
+    const mapEl = document.getElementById('rippleMap');
+    mapEl.setAttribute('href', url);
+    mapEl.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',url);
+  })();
+  const mapEl = document.getElementById('rippleMap');
+  const dispEl = document.getElementById('rippleDisp');
+  const filterEl = document.querySelector('#rippleFx');
+  const contentEl = document.getElementById('content');     // 缓存一次，warp 每帧都要用
+  let warpToken = 0;
+
+  function warp(x,y){
+    const token = ++warpToken, start = performance.now(), dur = 1250;
+    contentEl.classList.remove('warping');  // 先清残留，避免连续点击时滤镜卡住画布
+    contentEl.classList.add('warping');
+    // 兜底：无论动画是否被中断，2 秒后强制解除滤镜，绝不让它卡住画面
+    setTimeout(()=>{ if(token === warpToken){ contentEl.classList.remove('warping'); dispEl.setAttribute('scale','0'); } }, 1700);
+    filterEl.setAttribute('x','0'); filterEl.setAttribute('y','0');
+    filterEl.setAttribute('width', String(innerWidth)); filterEl.setAttribute('height', String(innerHeight));
+    const maxD = Math.hypot(innerWidth, innerHeight) * 1.35;
+    (function step(now){
+      if(token !== warpToken) return;
+      const p = (now - start) / dur;
+      if(p >= 1){ contentEl.classList.remove('warping'); dispEl.setAttribute('scale','0'); return; }
+      const size = 90 + maxD * p * p;
+      mapEl.setAttribute('x', String(x - size/2));
+      mapEl.setAttribute('y', String(y - size/2));
+      mapEl.setAttribute('width', String(size));
+      mapEl.setAttribute('height', String(size));
+      dispEl.setAttribute('scale', String(Math.round(30 * Math.pow(1-p, 2))));
+      requestAnimationFrame(step);
+    })(start);
+  }
+
+  /* ============ 涟漪绘制 ============ */
+  const ripC = document.getElementById('ripple'), rctx = ripC.getContext('2d');
+  const ripples = [];
+  function fit(c){
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.floor(innerWidth * dpr); c.height = Math.floor(innerHeight * dpr);
+    const cx2d = c.getContext('2d'); if(cx2d) cx2d.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  /* ============ 程序化外景 ============ */
+  const bgC = document.getElementById('bg'), bctx = bgC.getContext('2d');
+  const clouds = [];
+  for(let i=0;i<7;i++) clouds.push({x:Math.random(), y:.06+Math.random()*.32, s:.5+Math.random()*.9, v:.004+Math.random()*.007, a:.35+Math.random()*.35});
+  const bgBubbles = [];
+  for(let i=0;i<16;i++) bgBubbles.push({x:Math.random(), y:Math.random(), r:2+Math.random()*8, v:.00025+Math.random()*.00045, ph:Math.random()*7});
+  let mouseX = 0, mouseY = 0;
+  window.addEventListener('pointermove', e => { mouseX = (e.clientX/innerWidth - .5); mouseY = (e.clientY/innerHeight - .5); }, {passive:true});
+
+  function hill(ctx, baseY, amp, freq, phase, color){
+    ctx.beginPath(); ctx.moveTo(0, innerHeight);
+    for(let x=0;x<=innerWidth;x+=12){
+      const y = baseY + Math.sin(x*freq + phase)*amp + Math.sin(x*freq*2.3 + phase*1.7)*amp*.28;
+      ctx.lineTo(x,y);
+    }
+    ctx.lineTo(innerWidth, innerHeight); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  }
+
+  function drawBase(t, pal){
+    pal = pal || DAY_PAL;
+    const w = innerWidth, h = innerHeight;
+    const px = mouseX * 14, py = mouseY * 10;
+    // 天空
+    const sky = bctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,pal.sky[0]); sky.addColorStop(.38,pal.sky[1]); sky.addColorStop(.68,pal.sky[2]); sky.addColorStop(1,pal.sky[3]);
+    bctx.fillStyle = sky; bctx.fillRect(0,0,w,h);
+    // 阳光
+    const sun = bctx.createRadialGradient(w*.78+px, h*.13+py, 8, w*.78+px, h*.13+py, h*.55);
+    sun.addColorStop(0,pal.sun[0]); sun.addColorStop(.25,pal.sun[1]); sun.addColorStop(1,'rgba(255,255,255,0)');
+    bctx.fillStyle = sun; bctx.fillRect(0,0,w,h);
+    bctx.beginPath(); bctx.arc(w*.78+px, h*.13+py, 26, 0, Math.PI*2);
+    bctx.fillStyle = pal.sun[2]; bctx.fill();
+    // 云
+    clouds.forEach((c,i) => {
+      const cx = ((c.x + t*c.v*.001) % 1.25 - .12) * w + px*(i%2?1.6:2.2);
+      const cy = c.y*h + py;
+      const s = c.s * Math.min(w,h) * .11;
+      bctx.save(); bctx.globalAlpha = c.a;
+      bctx.fillStyle = '#ffffff';
+      for(let k=0;k<5;k++){
+        const ox = (k-2)*s*.62, oy = Math.sin(k*1.8+i)*s*.14;
+        bctx.beginPath(); bctx.ellipse(cx+ox, cy+oy, s*(k===2?1:.72), s*(k===2?.55:.42), 0, 0, Math.PI*2); bctx.fill();
+      }
+      bctx.restore();
+    });
+    // 远山
+    hill(bctx, h*.52, 22, .0038, .6, pal.hill[0]);
+    hill(bctx, h*.58, 15, .0052, 2.2, pal.hill[1]);
+    // 湖面
+    const lake = bctx.createLinearGradient(0,h*.62,0,h*.92);
+    lake.addColorStop(0,pal.lake[0]); lake.addColorStop(.5,pal.lake[1]); lake.addColorStop(1,pal.lake[2]);
+    bctx.fillStyle = lake; bctx.fillRect(0,h*.62,w,h*.32);
+    // 波光
+    bctx.lineWidth = 1.2;
+    for(let i=0;i<38;i++){
+      const yy = h*.63 + (i/38)*h*.28;
+      const off = Math.sin(t*.0007 + i*.7)*18;
+      const len = 26 + (i%5)*20 + Math.sin(i*1.3)*10;
+      const xx = ((i*97+off) % (w+120)) - 60;
+      bctx.strokeStyle = 'rgba(255,255,255,'+(.10 + .20*Math.sin(i*1.9+t*.001)*.5 + .10)+')';
+      bctx.beginPath(); bctx.ellipse(xx+len/2, yy, len/2, 1.4+ (i%3)*.5, 0, 0, Math.PI*2); bctx.stroke();
+    }
+    // 月光/日光路：湖面上的竖直光带
+    const light = bctx.createLinearGradient(0,h*.62,0,h*.9);
+    light.addColorStop(0,'rgba(255,255,230,.32)'); light.addColorStop(1,'rgba(255,255,230,0)');
+    bctx.fillStyle = light;
+    for(let i=0;i<10;i++){
+      const yy = h*.63 + i*h*.027;
+      const ww = 22 + Math.sin(t*.0013+i)*10 + i*7;
+      bctx.fillRect(w*.78+px*.4 - ww/2 + Math.sin(t*.001+i*.8)*9, yy, ww, 3);
+    }
+    // 前景草坡
+    bctx.beginPath(); bctx.moveTo(0,h);
+    for(let x=0;x<=w;x+=10){
+      const y = h*.90 + Math.sin(x*.006+1.2)*12 + Math.sin(x*.017)*5;
+      bctx.lineTo(x,y);
+    }
+    bctx.lineTo(w,h); bctx.closePath();
+    const grass = bctx.createLinearGradient(0,h*.88,0,h);
+    grass.addColorStop(0,pal.grass[0]); grass.addColorStop(1,pal.grass[1]);
+    bctx.fillStyle = grass; bctx.fill();
+    // 小树剪影
+    [0.06,0.13,0.88,0.95].forEach((fx,i) => {
+      const tx = fx*w, ty = h*(.895 + (i%2)*.008), s = 24 + (i%3)*10;
+      bctx.fillStyle = 'rgba(74,142,104,.75)';
+      bctx.fillRect(tx-2, ty-s, 4, s);
+      bctx.beginPath(); bctx.ellipse(tx, ty-s, s*.72, s*.52, 0, 0, Math.PI*2);
+      bctx.fillStyle = 'rgba(92,164,116,.80)'; bctx.fill();
+      bctx.beginPath(); bctx.ellipse(tx-s*.25, ty-s*.9, s*.42, s*.36, 0, 0, Math.PI*2);
+      bctx.fillStyle = 'rgba(122,186,132,.72)'; bctx.fill();
+    });
+    // 环境气泡
+    bgBubbles.forEach(b => {
+      b.y -= b.v * 0.9;
+      if(b.y < -0.05){ b.y = 1.05; b.x = Math.random(); }
+      const x = b.x*w + Math.sin(t*.0008+b.ph)*12, y = b.y*h;
+      bctx.beginPath(); bctx.arc(x,y,b.r,0,Math.PI*2);
+      bctx.fillStyle = 'rgba(255,255,255,'+(.16+.14*Math.sin(t*.001+b.ph))+')'; bctx.fill();
+      bctx.strokeStyle = 'rgba(255,255,255,.45)'; bctx.lineWidth = 1; bctx.stroke();
+      bctx.beginPath(); bctx.arc(x-b.r*.3,y-b.r*.3,b.r*.22,0,Math.PI*2);
+      bctx.fillStyle = 'rgba(255,255,255,.7)'; bctx.fill();
+    });
+  }
+
+  /* ============ 四套背景方案 ============ */
+  const DAY_PAL = {
+    sky:['#79cfe9','#afe6f2','#dff6ec','#f3fbdf'],
+    sun:['rgba(255,252,220,.95)','rgba(255,248,200,.35)','rgba(255,255,235,.9)'],
+    hill:['rgba(126,190,176,.55)','rgba(96,170,166,.75)'],
+    lake:['rgba(126,205,222,.92)','rgba(166,224,224,.95)','rgba(214,240,207,.95)'],
+    grass:['#a9d9a3','#6db58c'], night:0
+  };
+  const PALS = [
+    DAY_PAL,
+    {sky:['#fbbca5','#ffd6be','#f0e8d7','#fcf0d2'],sun:['rgba(255,220,180,.92)','rgba(255,190,150,.36)','rgba(255,235,200,.92)'],hill:['rgba(150,155,175,.6)','rgba(120,130,160,.75)'],lake:['rgba(220,175,180,.92)','rgba(240,205,195,.95)','rgba(250,230,205,.95)'],grass:['#beb48c','#8c9678'],night:0},
+    {sky:['#fa9682','#f5afa5','#c8b4c8','#96aac8'],sun:['rgba(255,190,140,.92)','rgba(255,150,110,.36)','rgba(255,210,160,.92)'],hill:['rgba(120,130,160,.68)','rgba(90,100,140,.8)'],lake:['rgba(200,160,190,.93)','rgba(180,170,200,.95)','rgba(160,180,210,.95)'],grass:['#96a082','#64826e'],night:.35},
+    {sky:['#0c1c3a','#143052','#1e4668','#285a6e'],sun:['rgba(220,235,255,.55)','rgba(180,210,255,.18)','rgba(240,248,255,.88)'],hill:['rgba(30,70,90,.72)','rgba(20,55,75,.82)'],lake:['rgba(25,65,100,.96)','rgba(35,85,115,.96)','rgba(45,100,120,.96)'],grass:['#2d5f5a','#194646'],night:1}
+  ];
+  const CYCLE = [1,0,2,3];
+  function parseColor(s){
+    if(s.charAt(0)==='#'){ const n=parseInt(s.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255,1]; }
+    const m=s.match(/[\d.]+/g).map(Number);
+    return [m[0],m[1],m[2],m.length>3?m[3]:1];
+  }
+  function toColor(c){ return 'rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+','+Math.max(0,Math.min(1,c[3])).toFixed(2)+')'; }
+  function mixColor(a,b,p){
+    const A=parseColor(a), B=parseColor(b);
+    return toColor([A[0]+(B[0]-A[0])*p,A[1]+(B[1]-A[1])*p,A[2]+(B[2]-A[2])*p,A[3]+(B[3]-A[3])*p]);
+  }
+  function mixPal(a,b,p){
+    const o={night:a.night+(b.night-a.night)*p};
+    ['sky','sun','hill','lake','grass'].forEach(k=>{ o[k]=a[k].map((v,i)=>mixColor(v,b[k][i],p)); });
+    return o;
+  }
+  function currentPal(t){
+    const ph=((t%240000)/240000)*4, i=Math.floor(ph), p=ph-i;
+    return mixPal(PALS[CYCLE[i%4]], PALS[CYCLE[(i+1)%4]], p);
+  }
+
+  /* D · 昼夜流转 + 星星 + 月亮 + 萤火 */
+  const nightStars=[];
+  for(let i=0;i<120;i++) nightStars.push({x:Math.random(),y:Math.random()*.62,r:.5+Math.random()*1.4,ph:Math.random()*7});
+  const fireflies=[];
+  for(let i=0;i<22;i++) fireflies.push({x:Math.random(),y:.72+Math.random()*.24,ph:Math.random()*7});
+  function drawD(t){
+    const pal=currentPal(t);
+    drawBase(t,pal);
+    const w=innerWidth,h=innerHeight;
+    if(pal.night>.05){
+      nightStars.forEach(s=>{
+        const a=pal.night*(.25+.65*Math.pow((Math.sin(t*.0012+s.ph)+1)/2,2));
+        bctx.beginPath(); bctx.arc(s.x*w,s.y*h,s.r,0,Math.PI*2);
+        bctx.fillStyle='rgba(255,255,240,'+a+')'; bctx.fill();
+      });
+      bctx.beginPath(); bctx.arc(w*.78+mouseX*14,h*.13+mouseY*10,22,0,Math.PI*2);
+      bctx.fillStyle='rgba(245,250,255,'+(pal.night*.85)+')'; bctx.fill();
+    }
+    fireflies.forEach(f=>{
+      const a=pal.night*(.35+.65*Math.pow((Math.sin(t*.002+f.ph)+1)/2,3));
+      if(a<.02) return;
+      const x=f.x*w+Math.sin(t*.0007+f.ph)*26, y=f.y*h+Math.cos(t*.0009+f.ph)*16;
+      const g=bctx.createRadialGradient(x,y,0,x,y,12);
+      g.addColorStop(0,'rgba(255,245,160,'+a+')'); g.addColorStop(1,'rgba(255,245,160,0)');
+      bctx.fillStyle=g; bctx.beginPath(); bctx.arc(x,y,12,0,Math.PI*2); bctx.fill();
+    });
+  }
+
+  let   bgMode='base';                                /* 默认皮肤：浅海呼吸光 */
+  /* ===== 第一版蓝色渐变 + 呼吸感 + 浅海光束 ===== */
+  function drawBreathingGradient(t){
+    const w=innerWidth, h=innerHeight;
+    const px=mouseX*8, py=mouseY*6;
+    // 呼吸：两个不同周期叠加，深浅不规律地起伏
+    const b1=Math.sin(t*.00130), b2=Math.sin(t*.00077+1.3), b3=Math.sin(t*.00041+2.4);
+    const depth=b1*.55+b2*.30+b3*.15;          // -1..1
+    const k=(depth+1)/2;                        // 0..1 浅←→深
+    const mix=(a,b,q)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*q)).join(',')+')';
+    // 第一版渐变 #8fd8f0 → #bfeefc → #e8fbff，深/浅两套端点
+    const g=bctx.createLinearGradient(0,0+py,0,h);
+    g.addColorStop(0,   mix([110,198,232],[166,222,247],k));
+    g.addColorStop(.42, mix([158,220,244],[208,240,255],k));
+    g.addColorStop(1,   mix([214,244,252],[236,252,255],k));
+    bctx.fillStyle=g; bctx.fillRect(0,0,w,h);
+
+    // 池底透上来的柔光
+    const floor=bctx.createRadialGradient(w*.5+px,h*1.06,h*.08,w*.5+px,h*1.06,h*.92);
+    floor.addColorStop(0,'rgba(255,255,255,'+(.09+.05*k)+')');
+    floor.addColorStop(1,'rgba(255,255,255,0)');
+    bctx.fillStyle=floor; bctx.fillRect(0,0,w,h);
+
+    // 水面斜射的太阳光束：仅两束，一粗一细，多层横向渐隐叠加柔化边缘（不用 filter，避免拖慢画布）
+    bctx.save(); bctx.globalCompositeOperation='screen';
+    const beams=[
+      {x:.30, w:.22, ph:.0,  a:.26},   // 粗束
+      {x:.73, w:.07, ph:2.3, a:.30}    // 细束
+    ];
+    beams.forEach(bm=>{
+      const flick=.5+.5*Math.sin(t*.00062+bm.ph+Math.sin(t*.00027+bm.ph)*1.7);
+      const ang=Math.sin(t*.00034+bm.ph)*.18;
+      const bx=w*bm.x+px*1.4+Math.sin(t*.0003+bm.ph)*w*.05;
+      const bw=w*bm.w*(.85+.3*flick);
+      const spread=Math.sin(ang)*h*.7;
+      const top=-h*.05, bot=h*1.05;
+      const a=bm.a*(.55+.7*flick);
+      // 每束画 5 层，越外层越宽越淡 → 边缘自然模糊
+      for(let k=0;k<5;k++){
+        const spreadK=1+k*.30, alpha=a*(k===0?.42:.20-k*.03);
+        const cw=bw*spreadK;
+        const vg=bctx.createLinearGradient(bx,top,bx+spread,bot);
+        vg.addColorStop(0,'rgba(255,255,244,'+alpha+')');
+        vg.addColorStop(.55,'rgba(240,253,255,'+(alpha*.6)+')');
+        vg.addColorStop(1,'rgba(255,255,255,0)');
+        bctx.globalAlpha=1;
+        bctx.beginPath();
+        bctx.moveTo(bx-cw*.5,top); bctx.lineTo(bx+cw*.5,top);
+        bctx.lineTo(bx+spread+cw*.95,bot); bctx.lineTo(bx+spread-cw*.95,bot);
+        bctx.closePath(); bctx.fillStyle=vg; bctx.fill();
+      }
+    });
+    bctx.restore();
+
+    // 水面折射光斑：上半部缓慢流动的亮纹
+    bctx.save(); bctx.globalCompositeOperation='screen';
+    for(let i=0;i<15;i++){
+      const yy=h*(.03+(i/15)*.38);
+      const wave=Math.sin(t*.00058+i*.9)*w*.045;
+      const xx=((i*157+wave)%(w+220))-110;
+      const len=55+(i%4)*46;
+      const a=.04+.07*Math.abs(Math.sin(t*.00077+i*1.7));
+      bctx.strokeStyle='rgba(255,255,255,'+a+')'; bctx.lineWidth=2+(i%3);
+      bctx.beginPath(); bctx.ellipse(xx+len/2,yy,len/2,2+(i%3),0,0,Math.PI*2); bctx.stroke();
+    }
+    bctx.restore();
+  }
+  /* ===== E · 深海剪影：巨大生物若隐若现游过 ===== */
+  const deepMotes=[];
+  for(let i=0;i<40;i++) deepMotes.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.6,v:.00002+Math.random()*.00006,ph:Math.random()*7});
+  const deepFauna=[];
+  let deepNext=0;
+  const SIL='#08283e';
+  function silWhale(ctx,t,ph){
+    const sway=Math.sin(t*.0032+ph)*.20, fin=Math.sin(t*.0024+ph+1)*.13;
+    ctx.beginPath(); ctx.moveTo(-152,-2);
+    ctx.bezierCurveTo(-134,-16,-92,-26,-30,-26);
+    ctx.bezierCurveTo(30,-26,80,-20,116,-10);
+    ctx.lineTo(132,-4); ctx.lineTo(132,4);
+    ctx.bezierCurveTo(116,10,80,20,30,24);
+    ctx.bezierCurveTo(-30,26,-92,20,-130,10);
+    ctx.bezierCurveTo(-145,6,-154,2,-152,-2);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(78,-21); ctx.quadraticCurveTo(86,-33,98,-18); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.translate(132,0); ctx.rotate(sway);
+    ctx.beginPath(); ctx.moveTo(0,0);
+    ctx.bezierCurveTo(12,-4,22,-16,34,-23);
+    ctx.lineTo(27,-10); ctx.lineTo(34,-7); ctx.lineTo(25,0);
+    ctx.lineTo(34,7); ctx.lineTo(27,10);
+    ctx.bezierCurveTo(22,16,12,4,0,0);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.translate(-74,8); ctx.rotate(fin);
+    ctx.beginPath(); ctx.moveTo(0,0);
+    ctx.bezierCurveTo(6,14,16,30,28,44);
+    ctx.bezierCurveTo(24,26,14,10,4,0);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function silSquid(ctx,t,ph){
+    ctx.beginPath(); ctx.moveTo(0,-96);
+    ctx.bezierCurveTo(26,-60,34,-14,20,20); ctx.lineTo(-20,20);
+    ctx.bezierCurveTo(-34,-14,-26,-60,0,-96); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-24,-74); ctx.lineTo(-52,-92); ctx.lineTo(-20,-58); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(24,-74); ctx.lineTo(52,-92); ctx.lineTo(20,-58); ctx.closePath(); ctx.fill();
+    ctx.lineWidth=5; ctx.lineCap='round';
+    for(let i=0;i<8;i++){
+      const x=-18+i*5.2, w=Math.sin(t*.0034+ph+i*.55)*7;
+      ctx.beginPath(); ctx.moveTo(x,18);
+      ctx.bezierCurveTo(x-10+w,55,x+14-w,90,x+(i-3.5)*5+w*1.7,120);
+      ctx.stroke();
+    }
+    const w1=Math.sin(t*.0026+ph)*12, w2=Math.sin(t*.0026+ph+1.5)*12;
+    ctx.beginPath(); ctx.moveTo(-8,18); ctx.bezierCurveTo(-30+w1,60,-6-w1,110,-40+w1,150); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8,18); ctx.bezierCurveTo(30+w2,60,6-w2,110,40+w2,150); ctx.stroke();
+  }
+  function silSchool(ctx,t,ph){
+    for(let i=0;i<22;i++){
+      const fx=-140+((i*47)%280)+Math.sin(t*.0012+i)*5;
+      const fy=-46+((i*31)%92)+Math.sin(i*1.7+t*.0016)*7;
+      const s=.7+(i%4)*.14, tail=Math.sin(t*.011+ph+i*.8)*5*s;
+      ctx.beginPath(); ctx.moveTo(fx+9*s,fy);
+      ctx.lineTo(fx-7*s,fy-5*s+tail); ctx.lineTo(fx-4*s,fy); ctx.lineTo(fx-7*s,fy+5*s+tail);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.lineCap='round';
+    for(let k=0;k<3;k++){
+      ctx.lineWidth=5-k;
+      ctx.beginPath();
+      for(let x=-160;x<=160;x+=12){ const y=-46+k*44+Math.sin(x*.035+k+t*.0026)*14; if(x===-160)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+      ctx.stroke();
+    }
+  }
+  function silJelly(ctx,t,ph){
+    const pulse=Math.sin(t*.0022+ph);
+    ctx.save(); ctx.scale(1+pulse*.07,1-pulse*.10);
+    ctx.beginPath(); ctx.moveTo(-60,6);
+    ctx.bezierCurveTo(-60,-58,60,-58,60,6);
+    ctx.quadraticCurveTo(30,18,0,8); ctx.quadraticCurveTo(-30,18,-60,6);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.lineWidth=3; ctx.lineCap='round';
+    for(let i=0;i<9;i++){
+      const x=-48+i*12, w=Math.sin(t*.0022+ph+i*.5)*7;
+      ctx.beginPath(); ctx.moveTo(x,10);
+      ctx.bezierCurveTo(x-8+w,48,x+10-w,86,x+(i-4)*3+w*1.6,120);
+      ctx.stroke();
+    }
+  }
+  function spawnDeep(t){
+    const types=['whale','squid','school','jelly'];
+    const type=types[Math.floor(Math.random()*types.length)];
+    const dir=Math.random()<.5?1:-1;
+    deepFauna.push({
+      type, dir,
+      x: dir>0? -240: innerWidth+240,
+      y: innerHeight*(.22+Math.random()*.5),
+      sc: (type==='squid'?1.5:1)*(0.7+Math.random()*.5)*Math.min(1.5,innerWidth/1000),
+      sp: .018+Math.random()*.022,
+      a: .28+Math.random()*.28,
+      ph: Math.random()*7
+    });
+  }
+  function drawDeep(t){
+    const w=innerWidth,h=innerHeight,px=mouseX*6,py=mouseY*5;
+    const g=bctx.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,'#123e5c'); g.addColorStop(.55,'#0b2c45'); g.addColorStop(1,'#061a2a');
+    bctx.fillStyle=g; bctx.fillRect(0,0,w,h);
+    bctx.save(); bctx.globalCompositeOperation='screen';
+    [[.30,.22,0],[.74,.08,2.3]].forEach((bm,i)=>{
+      const flick=.5+.5*Math.sin(t*.00062+bm[2]);
+      const bx=w*bm[0]+px+Math.sin(t*.0003+bm[2])*w*.04, bw=w*bm[1];
+      const vg=bctx.createLinearGradient(bx,-h*.05,bx+w*.05,h*1.05);
+      const a=.10*(.5+.6*flick);
+      vg.addColorStop(0,'rgba(143,216,239,'+a+')'); vg.addColorStop(1,'rgba(143,216,239,0)');
+      bctx.beginPath(); bctx.moveTo(bx-bw/2,-h*.05); bctx.lineTo(bx+bw/2,-h*.05);
+      bctx.lineTo(bx+w*.05+bw,h*1.05); bctx.lineTo(bx+w*.05-bw,h*1.05);
+      bctx.closePath(); bctx.fillStyle=vg; bctx.fill();
+    });
+    bctx.restore();
+    bctx.lineWidth=1;
+    for(let i=0;i<4;i++){
+      const yy=h*(.05+i*.022);
+      bctx.strokeStyle='rgba(168,228,245,'+(.10-i*.018)+')';
+      bctx.beginPath();
+      for(let x=0;x<=w;x+=18){ const y=yy+Math.sin(x*.012+t*.0005+i)*3; if(x===0)bctx.moveTo(x,y); else bctx.lineTo(x,y); }
+      bctx.stroke();
+    }
+    deepMotes.forEach(m=>{
+      m.y-=m.v; if(m.y<-.02){m.y=1.02;m.x=Math.random();}
+      const a=.12+.12*(.5+.5*Math.sin(t*.001+m.ph));
+      bctx.beginPath(); bctx.arc(m.x*w+Math.sin(t*.0005+m.ph)*8,m.y*h,m.r,0,Math.PI*2);
+      bctx.fillStyle='rgba(191,234,255,'+a+')'; bctx.fill();
+    });
+    if(t>deepNext && deepFauna.length<3){ spawnDeep(t); deepNext=t+4500+Math.random()*5000; }
+    for(let i=deepFauna.length-1;i>=0;i--){
+      const f=deepFauna[i];
+      f.x+=f.dir*f.sp*(f.type==='jelly'?.6:1)*26;
+      if(f.dir>0 && f.x>w+280){ deepFauna.splice(i,1); continue; }
+      if(f.dir<0 && f.x<-280){ deepFauna.splice(i,1); continue; }
+      bctx.save();
+      bctx.translate(f.x,f.y+Math.sin(t*.0006+f.ph)*12);
+      bctx.scale(f.dir*f.sc,f.sc);
+      if(f.type==='squid') bctx.rotate(Math.PI/2);
+      bctx.globalAlpha=f.a;
+      bctx.fillStyle=SIL; bctx.strokeStyle=SIL;
+      if(f.type==='whale'){ bctx.scale(-1,1); silWhale(bctx,t,f.ph); }
+      else if(f.type==='squid') silSquid(bctx,t,f.ph);
+      else if(f.type==='school') silSchool(bctx,t,f.ph);
+      else silJelly(bctx,t,f.ph);
+      bctx.restore();
+    }
+  }
+  function drawBg(t){
+    if(bgMode==='d') drawD(t);
+    else if(bgMode==='deep') drawDeep(t);
+    else drawBreathingGradient(t);
+  }
+  const bgBtns = document.querySelectorAll('#bgSwitch button');
+  const skinPicker = document.getElementById('skinPicker');
+  const skinToggle = document.getElementById('skinToggle');
+  function closeSkinPicker(){
+    if(!skinPicker) return;
+    skinPicker.classList.remove('open');
+    if(skinToggle) skinToggle.setAttribute('aria-expanded','false');
+  }
+  if(skinToggle && skinPicker){
+    skinToggle.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = skinPicker.classList.toggle('open');
+      skinToggle.setAttribute('aria-expanded', String(open));   // 展开/收起，和作品卡一样
+    });
+  }
+  app.classList.toggle('deep-sea', bgMode==='deep');   /* 深海剪影才套深海配色，其它皮肤不套 */
+  bgBtns.forEach(btn=>{
+    btn.setAttribute('aria-pressed', String(btn.classList.contains('on')));
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      bgMode=btn.dataset.bg;
+      app.classList.toggle('deep-sea', bgMode==='deep');   /* 深海剪影：卡片配色跟随背景切换 */
+      bgBtns.forEach(x=>{ const on = x===btn; x.classList.toggle('on',on); x.setAttribute('aria-pressed', String(on)); });
+      closeSkinPicker();                                /* 选完收起，想换再点开 */
+    });
+  });
+
+
+  /* ============ 肥皂泡 · Canvas 2D 高仿薄膜虹彩 ============ */
+  const soap = [];
+  const soapDpr = Math.min(2, window.devicePixelRatio || 1);
+  function newSoap(x, y){
+    return {
+      x: x !== undefined ? x : Math.random()*innerWidth,
+      y: y !== undefined ? y : innerHeight + Math.random()*180,
+      r: 4 + Math.random()*17,
+      vy: .30 + Math.random()*.52,
+      phase: Math.random()*Math.PI*2,
+      hue: 0,
+      wobble: .5 + Math.random()*1.5
+    };
+  }
+  for(let i=0;i<30;i++){ const b=newSoap(); b.y=Math.random()*innerHeight; soap.push(b); }
+  function spawnSoap(x,y){
+    for(let i=0;i<4;i++){
+      const b=newSoap(x+(Math.random()-.5)*80, y+(Math.random()-.5)*50);
+      b.vy=.4+Math.random()*.5;
+      soap.push(b);
+    }
+    if(soap.length>72) soap.splice(0, soap.length-72);
+  }
+  function drawSoap(t){
+    const w=innerWidth, h=innerHeight;
+    soap.forEach((b,i)=>{
+      b.y -= b.vy;
+      b.x += Math.sin(t*.0007*b.wobble + b.phase)*.45;
+      if(b.y < -b.r-20){ soap[i]=newSoap(); return; }
+      const x=b.x, y=b.y, r=b.r;
+      // 第一版风格：截图里那种柔白小气泡——中心微亮、边缘渐隐、无硬描边
+      const g=bctx.createRadialGradient(x-r*.28,y-r*.3,r*.04,x,y,r);
+      g.addColorStop(0,'rgba(255,255,255,.96)');
+      g.addColorStop(.42,'rgba(244,252,255,.68)');
+      g.addColorStop(.78,'rgba(218,242,254,.30)');
+      g.addColorStop(1,'rgba(190,228,248,0)');
+      bctx.beginPath(); bctx.arc(x,y,r,0,Math.PI*2); bctx.fillStyle=g; bctx.fill();
+      // 极柔的一圈外晕（替代硬描边）
+      const halo=bctx.createRadialGradient(x,y,r*.55,x,y,r*1.18);
+      halo.addColorStop(0,'rgba(255,255,255,.20)');
+      halo.addColorStop(.7,'rgba(255,255,255,.12)');
+      halo.addColorStop(1,'rgba(255,255,255,0)');
+      bctx.beginPath(); bctx.arc(x,y,r*1.18,0,Math.PI*2); bctx.fillStyle=halo; bctx.fill();
+    });
+  }
+
+  /* ============ 细碎闪亮的装饰 ============ */
+  const spC = document.getElementById('sparkle'), sctx = spC.getContext('2d');
+  const sparks = [];
+  for(let i=0;i<95;i++) sparks.push({
+    x:Math.random(), y:Math.random(), r:.5+Math.random()*1.8,
+    ph:Math.random()*Math.PI*2, sp:.0008+Math.random()*.0022,
+    drift:.00008+Math.random()*.00022, star:Math.random()<.18
+  });
+  /* 1 像素细碎星点：比大光点更密更小，画成真正的单像素方块 */
+  const microStars = [];
+  for(let i=0;i<4200;i++) microStars.push({
+    x:Math.random(), y:Math.random(),
+    ph:Math.random()*Math.PI*2,
+    sp:.0011+Math.random()*.0034,           // 明灭速度各不相同
+    base:.10+Math.random()*.28,             // 常亮的基础亮度
+    drift:.00003+Math.random()*.00009       // 极缓慢漂移
+  });
+  /* 分档批量绘制：几千颗星时把 fillStyle 切换从每颗一次降到每档一次，保住帧率 */
+  const STAR_LEVELS = 24;
+  const starBuckets = Array.from({length:STAR_LEVELS+1}, () => []);
+  const starColors = [];
+  for(let k=0;k<=STAR_LEVELS;k++) starColors.push('rgba(255,255,250,'+(k/STAR_LEVELS).toFixed(3)+')');
+  function drawMicroStars(t){
+    const w=innerWidth, h=innerHeight;
+    for(const b of starBuckets) b.length = 0;
+    for(const s of microStars){
+      s.y -= s.drift;
+      if(s.y < 0){ s.y = 1; s.x = Math.random(); }
+      const tw = (Math.sin(t*s.sp + s.ph)+1)/2;
+      const t2 = tw*tw, tw4 = t2*t2;                     // pow(tw,4) 的展开，避免每帧几千次 Math.pow
+      const a = s.base + .55*tw4;
+      const lv = Math.min(STAR_LEVELS, (a*STAR_LEVELS)|0);
+      const b = starBuckets[lv];
+      b.push(Math.round(s.x*w + mouseX*5), Math.round(s.y*h + mouseY*4));
+    }
+    for(let lv=0; lv<=STAR_LEVELS; lv++){
+      const b = starBuckets[lv];
+      if(!b.length) continue;
+      sctx.fillStyle = starColors[lv];
+      for(let i=0;i<b.length;i+=2) sctx.fillRect(b[i], b[i+1], 1, 1);
+    }
+  }
+  function drawSparkle(t){
+    sctx.clearRect(0,0,innerWidth,innerHeight);
+    drawMicroStars(t);
+    sparks.forEach(s => {
+      s.y -= s.drift*2;
+      if(s.y < -.02){ s.y = 1.02; s.x = Math.random(); }
+      const a = .18 + .55 * Math.pow((Math.sin(t*s.sp + s.ph)+1)/2, 3);
+      const x = s.x*innerWidth + Math.sin(t*.0005+s.ph)*5 + mouseX*9;
+      const y = s.y*innerHeight + mouseY*6;
+      sctx.fillStyle = 'rgba(255,255,244,'+a+')';
+      sctx.beginPath(); sctx.arc(x,y,s.r,0,Math.PI*2); sctx.fill();
+      if(s.star && a > .42){
+        const L = s.r*4.2;
+        sctx.strokeStyle = 'rgba(255,255,250,'+(a*.8)+')'; sctx.lineWidth = .8;
+        sctx.beginPath(); sctx.moveTo(x-L,y); sctx.lineTo(x+L,y); sctx.moveTo(x,y-L); sctx.lineTo(x,y+L); sctx.stroke();
+      }
+    });
+  }
+
+  function drawRipple(t){
+    rctx.clearRect(0,0,innerWidth,innerHeight);
+    for(let i=ripples.length-1;i>=0;i--){
+      const r = ripples[i], p = (t - r.t)/1350;
+      if(p >= 1){ ripples.splice(i,1); continue; }
+      for(let k=0;k<3;k++){
+        const q = p - k*.085;
+        if(q <= 0) continue;
+        const radius = q * r.max;
+        const alpha = (1-q) * (1-q) * (.42 - k*.10);
+        rctx.beginPath(); rctx.arc(r.x, r.y, radius, 0, Math.PI*2);
+        rctx.strokeStyle = 'rgba(255,255,255,'+alpha+')';
+        rctx.lineWidth = 3.2 - k*.7; rctx.stroke();
+        rctx.beginPath(); rctx.arc(r.x, r.y, Math.max(0.01, radius-3), 0, Math.PI*2);
+        rctx.strokeStyle = 'rgba(35,155,195,'+(alpha*.55)+')';
+        rctx.lineWidth = 1.2; rctx.stroke();
+      }
+      const glow = Math.max(0, 1-p*3);
+      if(glow > 0){
+        const g = rctx.createRadialGradient(r.x,r.y,0,r.x,r.y,60);
+        g.addColorStop(0,'rgba(255,255,255,'+(glow*.55)+')'); g.addColorStop(1,'rgba(255,255,255,0)');
+        rctx.fillStyle = g; rctx.beginPath(); rctx.arc(r.x,r.y,60,0,Math.PI*2); rctx.fill();
+      }
+    }
+  }
+
+  function loop(t){
+    try{ drawBg(t); drawSoap(t); drawSparkle(t); drawRipple(t); }
+    catch(err){ if(!loop.__warned){ console.warn('frame skipped:', err); loop.__warned=true; } }
+    requestAnimationFrame(loop);  // 无论单帧是否出错，循环都必须继续
+  }
+  /* resize 节流：拖动窗口时每帧最多重设一次画布尺寸（重设 canvas 尺寸会清空并重新分配缓冲，很贵） */
+  let resizeRaf = 0;
+  function resize(){ resizeRaf = 0; fit(bgC); fit(spC); fit(ripC); filterEl.setAttribute('width',String(innerWidth)); filterEl.setAttribute('height',String(innerHeight)); }
+  window.addEventListener('resize', () => { if(!resizeRaf) resizeRaf = requestAnimationFrame(resize); });
+  resize();
+  requestAnimationFrame(loop);
+
+  /* ============ 点击：全屏波纹 + 变形 + 气泡 + 声音 ============ */
+  let livePop = 0; const MAX_POP = 70;              // DOM 气泡总量上限：狂点也不会堆出几百个节点
+  function spawnBubbles(x,y){
+    const n = Math.min(7, Math.max(0, MAX_POP - livePop));
+    for(let i=0;i<n;i++){
+      const b = document.createElement('div');
+      const size = 5 + Math.random()*15;
+      b.className = 'pop-bubble';
+      b.style.width = b.style.height = size+'px';
+      b.style.left = (x + (Math.random()-.5)*46)+'px';
+      b.style.top  = (y + (Math.random()-.5)*30)+'px';
+      b.style.setProperty('--dx', ((Math.random()-.5)*70)+'px');
+      b.style.animationDelay = (Math.random()*.22)+'s';
+      app.appendChild(b); livePop++;
+      setTimeout(() => { b.remove(); livePop = Math.max(0, livePop-1); }, 1900);
+    }
+  }
+  /* ===== 点击后玻璃卡片如水面浮物般阻尼晃动 ===== */
+  function bobCards(x, y){
+    const cards = document.querySelectorAll('#content .glass');
+    if(!cards.length || !cards[0].animate) return;    // 不支持 Web Animations 时安静跳过
+    const N = 44, dur = 1750;
+    cards.forEach(card => {
+      const r = card.getBoundingClientRect();
+      const cx = r.left + r.width/2, cy = r.top + r.height/2;
+      const dist = Math.hypot(cx-x, cy-y);
+      const delay = Math.min(280, dist/5.5);          // 离点击点越近越先晃（水波扩散感）
+      const amp  = 6 + Math.random()*5;               // 上下浮动幅度 px
+      const ampR = .6 + Math.random()*.7;             // 摇摆角度 deg
+      const ph   = Math.random()*.6;                  // 相位微错开，避免整齐划一
+      const frames = [];
+      for(let k=0;k<=N;k++){
+        const p = k/N;
+        const damp = Math.pow(1-p, 2.15);             // 阻尼衰减
+        const wave = Math.sin(p*Math.PI*2*3 + ph);    // 约 3 个起伏周期
+        const yy = amp*damp*wave;
+        const rr = ampR*damp*Math.sin(p*Math.PI*2*3 + ph + .75);
+        frames.push({transform:'translateY('+yy.toFixed(2)+'px) rotate('+rr.toFixed(3)+'deg)'});
+      }
+      if(card._bobAnim) card._bobAnim.cancel();        // 连点时取消上一次，避免叠加乱抖
+      card._bobAnim = card.animate(frames, {duration:dur, delay:delay, easing:'linear', fill:'none'});
+    });
+  }
+  /* ===== 点击追随：水母只在卡片区内可见，游出卡片即被裁掉；点哪都跟，停 5 秒游回标题 ===== */
+  const jellyIco = document.querySelector('.stat-ico');
+  const jellyAnchor = document.querySelector('.jelly-anchor');
+  let jellyRaf = 0, jellyTimer = 0, jellyCur = null, jellyHost = null;
+
+  function jellyHomePos(){
+    const r = jellyAnchor.getBoundingClientRect();
+    return {x:r.left + r.width/2, y:r.top + r.height/2};
+  }
+  const glassCards = Array.from(document.querySelectorAll('.glass'));   // 4 张玻璃卡片是固定的，查一次缓存，不再每帧 querySelectorAll
+  function hostAt(x, y){                          // 视口坐标点落在哪张玻璃卡片内
+    for(const c of glassCards){
+      const r = c.getBoundingClientRect();
+      if(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return c;
+    }
+    return null;
+  }
+  function syncHost(x, y){                        // 进入另一张卡片就切换宿主；离开所有卡片则留在原宿主、被 overflow 裁掉看不见
+    const c = hostAt(x, y);
+    if(c && c !== jellyHost){
+      jellyHost = c;
+      c.appendChild(jellyIco);
+      jellyIco.style.position = 'absolute';
+      jellyIco.style.zIndex = '10';
+      jellyIco.style.pointerEvents = 'none';
+    }
+  }
+  function placeJelly(x, y, rot){
+    if(!jellyHost) return;
+    const r = jellyHost.getBoundingClientRect();
+    jellyIco.style.left = (x - r.left - jellyHost.clientLeft) + 'px';
+    jellyIco.style.top  = (y - r.top  - jellyHost.clientTop ) + 'px';
+    jellyIco.style.transform = 'rotate(' + rot + 'deg)';
+    // 靠近卡片边缘时渐渐淡出、游进卡片时渐渐淡入，让进出边界更柔和
+    const pad = 26;
+    const d = Math.min(x - r.left, r.right - x, y - r.top, r.bottom - y);
+    jellyIco.style.opacity = Math.max(0, Math.min(1, d / pad)).toFixed(3);
+  }
+
+  function swimJelly(tx, ty){
+    if(!jellyIco || !jellyAnchor) return;
+    jellyIco.classList.remove('poking');
+    cancelAnimationFrame(jellyRaf); clearTimeout(jellyTimer);
+    if(!jellyCur) jellyCur = jellyHomePos();
+    if(!jellyHost){                               // 首次：本体从锚点改为所在卡片内的绝对定位
+      jellyHost = jellyIco.closest('.glass');
+      jellyIco.style.position = 'absolute';
+      jellyIco.style.zIndex = '10';
+      jellyIco.style.pointerEvents = 'none';
+    }
+    placeJelly(jellyCur.x, jellyCur.y, 0);
+    const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+    const go = (sx,sy,ex,ey,dur,done) => {
+      const t0 = performance.now(), dx = ex - sx, dy = ey - sy, dist = Math.hypot(dx,dy) || 1;
+      const px = -dy/dist, py = dx/dist;
+      const step = now => {
+        let p = (now - t0)/dur; if(p > 1) p = 1;
+        const e = ease(p), amp = Math.min(16, dist*.12)*(1 - p*.5), wig = Math.sin(p*Math.PI*4)*amp;
+        jellyCur.x = sx + dx*e + px*wig;
+        jellyCur.y = sy + dy*e + py*wig;
+        syncHost(jellyCur.x, jellyCur.y);
+        placeJelly(jellyCur.x, jellyCur.y, Math.sin(p*Math.PI*4)*7*(1 - p*.5));
+        if(p < 1) jellyRaf = requestAnimationFrame(step); else if(done) done();
+      };
+      jellyRaf = requestAnimationFrame(step);
+    };
+    const dist = Math.hypot(tx - jellyCur.x, ty - jellyCur.y);
+    go(jellyCur.x, jellyCur.y, tx, ty, Math.min(2400, 1000 + dist*2.6), () => {
+      jellyTimer = setTimeout(() => {
+        const h = jellyHomePos();
+        go(jellyCur.x, jellyCur.y, h.x, h.y, 1700, () => {
+          // 归位：放回标题锚点并清掉临时样式，恢复原本的漂浮动画
+          jellyAnchor.appendChild(jellyIco);
+          jellyIco.removeAttribute('style');
+          jellyCur = null; jellyHost = null;
+        });
+      }, 5000);
+    });
+  }
+
+  /* ===== 点本体：缩一下 + 吐泡泡，连点累计 ===== */
+  let pokeCount = 0, pokeLast = 0, pokeRemoveTimer = 0;
+  function pokeJelly(){
+    const now = performance.now();
+    pokeCount = (now - pokeLast < 850) ? pokeCount + 1 : 1;
+    pokeLast = now;
+    const level = Math.min(pokeCount, 8);
+
+    jellyIco.classList.remove('poking'); void jellyIco.offsetWidth; jellyIco.classList.add('poking');
+    clearTimeout(pokeRemoveTimer);
+    pokeRemoveTimer = setTimeout(() => jellyIco.classList.remove('poking'), 520);
+
+    const r = jellyIco.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height*0.35;
+    const n = 3 + level * 2;
+    for(let i=0;i<n;i++){
+      const b = document.createElement('div');
+      b.className = 'poke-bub';
+      const size = 5 + Math.random()*9;
+      b.style.width = size + 'px'; b.style.height = size + 'px';
+      b.style.left = (cx + (Math.random()-0.5) * (14 + level*3)) + 'px';
+      b.style.top  = (cy + (Math.random()-0.5)*8) + 'px';
+      b.style.setProperty('--dx', ((Math.random()-0.5)*26).toFixed(0) + 'px');
+      b.style.animationDuration = (0.75 + Math.random()*0.5).toFixed(2) + 's';
+      b.style.animationDelay = (i*0.045).toFixed(2) + 's';
+      document.body.appendChild(b);
+      setTimeout(() => b.remove(), 1600);
+    }
+    Sfx.poke(level);
+  }
+
+  /* 键盘也能戳水母：聚焦后按 Enter / 空格 */
+  jellyAnchor.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); e.stopPropagation();
+    pokeJelly();
+  });
+
+  /* ============ 气泡小镇 + 第一人称房间（零依赖，低分辨率 Canvas 放大） ============
+     街道是俯视像素画；房子数量跟 posts 走（posts 为空时放两间占位房演示）。
+     点作品卡片 → 水母走到对应房子门口 → 自动切进第一人称像素房间 → 点碎片弹文字。 */
+  const Town = (function(){
+    const box = document.getElementById('town');
+    const bar = document.getElementById('townBar');
+    const cv  = document.getElementById('townCv');
+    const ctx = cv.getContext('2d');
+    const hud = document.getElementById('townHud');
+    const titleEl = document.getElementById('townTitle');
+    const backBtn = document.getElementById('townBack');
+    const minBtn  = document.getElementById('townMin');
+    const closeBtn= document.getElementById('townClose');
+    const shapeBtn= document.getElementById('townShape');
+    const reopen  = document.getElementById('townReopen');
+    const fragEl  = document.getElementById('townFrag');
+    const fragTitle = document.getElementById('fragTitle');
+    const fragText  = document.getElementById('fragText');
+    const fragClose = document.getElementById('fragClose');
+    if(!box || !cv || !ctx) return {visit:function(){}};
+    /* 玩家=水母的位置标记：游戏世界模式下，水母所在的房间代表"玩家正在游戏里" */
+    let gameWorld = false;
+    /* 画布尺寸随窗口形状切换：圆窗正方形（1:1 不拉伸），矩形保持 320×212 */
+    let W = cv.width, H = cv.height;
+    function sizeCanvas(round){
+      if(round){ W=320; H=320; } else { W=320; H=212; }
+      cv.width=W; cv.height=H;
+      ctx.imageSmoothingEnabled = false;
+      if(typeof layoutHomes==='function') layoutHomes(round);
+    }
+    ctx.imageSmoothingEnabled = false;
+
+    /* 占位碎片：posts 里没写 fragments 时用这套通用内容，以后替换即可 */
+    const DEMO_FRAGS = [
+      {t:'笔记纸张', x:'（占位内容）\n这条游戏的第一张笔记。发布作品时，在 posts 里给它加 fragments 字段就能换成真实内容。'},
+      {t:'道具草图', x:'（占位内容）\n一个道具的像素草图位置。'},
+      {t:'设计手记', x:'（占位内容）\n写下这个游戏的想法片段。'}
+    ];
+    /* 房子列表跟 posts 联动；posts 为空时生成两间占位房，让联动效果现在就看得见 */
+    const homes = posts.length ? posts.map((p,i) => ({
+      name: str(p.title || ('作品 '+ (i+1))),
+      frags: Array.isArray(p.fragments) && p.fragments.length ? p.fragments.map(f => ({
+        t: str(f.title || f.t || '碎片'), x: str(f.text || f.x || '')
+      })) : DEMO_FRAGS
+    })) : [
+      {name:'示例房 · 一', frags:DEMO_FRAGS},
+      {name:'示例房 · 二', frags:DEMO_FRAGS.slice().reverse()}
+    ];
+    /* 赛博生物专属房：小镇里固定一间，点它打开赛博生物游戏；其它房照常进房间看内容 */
+    if(posts.length){
+      const gh = homes.find(h => /赛博生物/.test(h.name));
+      if(gh) gh.game = true;
+    } else if(homes[0]){
+      homes[0].name = '赛博生物'; homes[0].game = true;
+    }
+    /* 赛博生物房的「设计手记」写真实致谢（其它纸片与其它房仍是占位内容）。
+       link 可选：有它时纸片末尾追加一个可点击的链接 */
+    const gameHome = homes.find(h => h.game);
+    if(gameHome){
+      const NOTE = {
+        t:'设计手记',
+        x:'致谢\n水母 S 形、水母②、章鱼这三套公式，是照着 CSDN 博主胖头汤姆的 Python 代码逐行移植的。谢谢他的复现与分享。\n公式原作者：@yuruyurau\n参考文章：',
+        link:{href:'https://jamence.blog.csdn.net/article/details/149061841', text:'《算法之美｜几行代码勾勒出生命体》'}
+      };
+      gameHome.frags = gameHome.frags.map(f => f.t === '设计手记' ? NOTE : f);
+    }
+    const N = homes.length;
+    /* 房子横向布局：圆窗收拢到圆内可视区（两侧会被圆弧裁掉），矩形铺满 */
+    function layoutHomes(round){
+      /* 圆窗：严格按用户红框的长宽与位置
+         画布 320×320 下：左房 x34..126（宽92）、右房 x187..287（宽100），中间空 61px */
+      let houseW, span, startX;
+      if(round){
+        if(N===2){
+          homes[0].x=34;  homes[0].w=92;
+          homes[1].x=187; homes[1].w=100;
+          homes.forEach((h,i)=>{ h.doorX=h.x+h.w/2; h.tint=['#7cc6e4','#efb7a0','#a9d8b0','#d8bde8','#f0d692','#9fc4e8'][i%6]; });
+          return;
+        }
+        houseW=Math.min(100, Math.floor((W-80)/Math.max(N,1))); span=W-80-N*houseW; startX=(W-span-N*houseW)/2;
+      }else{
+        houseW=Math.min(76, Math.floor((W-24)/Math.max(N,1))-8);
+        span=W-20-N*houseW; startX=10;
+      }
+      const gap = N > 1 ? span/(N-1) : 0;
+      homes.forEach((h,i) => {
+        h.x = startX + i*(houseW + gap);
+        h.w = houseW;
+        h.doorX = h.x + houseW/2;
+        h.tint = ['#7cc6e4','#efb7a0','#a9d8b0','#d8bde8','#f0d692','#9fc4e8'][i%6];
+      });
+    }
+    layoutHomes(W>260);
+
+    /* 街道几何随画布高度自适应：海床线、房顶、门口、水母游走基准都按 H 比例
+       圆窗用更饱满的构图（房子放大、海床抬高），矩形沿用原版比例 */
+    const isRoundCanvas = () => H > 260;
+    const groundY = () => Math.round(H*(isRoundCanvas()?0.678:0.707));  // 212→150, 320→217（红框房底 217）
+    const roofY   = () => Math.round(H*(isRoundCanvas()?0.434:0.462));  // 212→98,  320→139（红框房顶 139）
+    const doorY   = () => Math.round(H*(isRoundCanvas()?0.53:0.561));   // 212→119, 320→170
+    const streetBase = () => groundY()+28;           // 水母游走基准
+    const jellyStartX = () => isRoundCanvas() ? Math.round(W/2) : 22;  // 圆窗时起点在画面中间
+
+    /* 水母游客（街道上的第二只，和标题那只互不干扰） */
+    const jelly = {x: jellyStartX(), y: streetBase(), target:null, bob:0, walk:null};
+    /* 进房门过场：approach(游到门前) → wait(停顿) → enter(钻门) → fade(水波遮罩) → 切房间 → 淡入 */
+    let enterFx = null, roomFade = null;
+    /* 模式：street / room；房间相机 */
+    let mode = 'street', raf = 0, last = 0;
+    let cam = {x: 6.5, y: 7.2, a: -Math.PI/2};
+    const ROOM = [
+      '111111111111',
+      '100000000001',
+      '100000000001',
+      '100000000001',
+      '100000000001',
+      '100000000001',
+      '100000000001',
+      '100000000001',
+      '100000000001',
+      '100000000001',
+      '100000000001',
+      '111111111111'
+    ];
+    let sprites = [];   // 当前房间的纸片/道具，投影后带屏幕坐标供点击
+
+    /* ---------- 窗口：拖动 / 最小化 / 关闭 / 位置记忆 ---------- */
+    let drag = null;
+    const KEY = 'aeroTownPos';
+    try{
+      const sv = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if(sv && typeof sv.x === 'number' && typeof sv.y === 'number'){
+        box.style.left = sv.x+'px'; box.style.top = sv.y+'px';
+        box.style.right = 'auto'; box.style.bottom = 'auto';
+      }
+    }catch(_){}
+    function clampPos(x,y){
+      const r = box.getBoundingClientRect();
+      const w = r.width || 340, h = box.classList.contains('min') ? 38 : (r.height || 250);
+      /* 允许窗口大部分拖出视口，但视口内至少留 40px 方便抓回；水母回室外会自动归位 */
+      const keep = 40;
+      return {x: Math.max(keep - w, Math.min(x, innerWidth - keep)), y: Math.max(keep - h, Math.min(y, innerHeight - keep))};
+    }
+    bar.addEventListener('pointerdown', e => {
+      if(e.target.closest('.town-btn') || e.button !== 0) return;
+      const r = box.getBoundingClientRect();
+      drag = {dx:e.clientX - r.left, dy:e.clientY - r.top};
+      box.classList.add('dragging');
+      bar.setPointerCapture && bar.setPointerCapture(e.pointerId);
+      e.stopPropagation(); e.preventDefault();
+    });
+    bar.addEventListener('pointermove', e => {
+      if(!drag) return;
+      const p = clampPos(e.clientX - drag.dx, e.clientY - drag.dy);
+      box.style.left = p.x+'px'; box.style.top = p.y+'px';
+      box.style.right = 'auto'; box.style.bottom = 'auto';
+    });
+    function endDrag(){
+      if(!drag) return;
+      drag = null; box.classList.remove('dragging');
+      const r = box.getBoundingClientRect();
+      try{ localStorage.setItem(KEY, JSON.stringify({x:Math.round(r.left), y:Math.round(r.top)})); }catch(_){}
+    }
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+    /* 圆窗：画布铺满后标题栏移出圆外，改由圆的边缘环拖动（画布自身的 pointerdown 会 stopPropagation，不会冲突） */
+    const bodyEl = box.querySelector('.town-body');
+    /* （圆窗拖拽改由画布自身处理，见 cv 的 pointer 交互） */
+    /* 窗口形状：默认正圆，按钮可切回矩形，选择记到本地 */
+    const SHAPE_KEY = 'aeroTownShape';
+    function applyShape(round, silent){
+      if(round && box.classList.contains('min')){ box.classList.remove('min'); minBtn.textContent='－'; }
+      box.classList.toggle('round', round);
+      sizeCanvas(round);
+      jelly.y = streetBase(); jelly.x = jellyStartX(); jelly.walk=null; jelly.target=null;
+      shapeBtn.textContent = round ? '▢' : '◯';
+      shapeBtn.title = round ? '切换为矩形窗口' : '切换为圆形窗口';
+      shapeBtn.setAttribute('aria-label', shapeBtn.title);
+      if(!silent && running) drawStreet(0, performance.now());
+    }
+    let savedShape = 'round';
+    try{ savedShape = localStorage.getItem(SHAPE_KEY) || 'round'; }catch(_){}
+    applyShape(savedShape==='round', true);
+    shapeBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const round = !box.classList.contains('round');
+      applyShape(round);
+      try{ localStorage.setItem(SHAPE_KEY, round?'round':'square'); }catch(_){}
+      const p = clampPos(box.getBoundingClientRect().left, box.getBoundingClientRect().top);
+      box.style.left = p.x+'px'; box.style.top = p.y+'px';
+      box.style.right = 'auto'; box.style.bottom = 'auto';
+    });
+    minBtn.addEventListener('click', e => {
+      e.stopPropagation(); box.classList.toggle('min');
+      minBtn.textContent = box.classList.contains('min') ? '▢' : '－';
+      if(!box.classList.contains('min')) start();
+    });
+    closeBtn.addEventListener('click', e => {
+      e.stopPropagation(); box.classList.add('hide'); reopen.classList.add('on'); stop();
+    });
+    reopen.addEventListener('click', e => {
+      e.stopPropagation(); box.classList.remove('hide'); reopen.classList.remove('on'); start();
+    });
+    backBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      exitRoom();                                   // 水母回街道：玩家回到网页首页
+      /* 若游戏内嵌窗口开着，一并收起，页面真正回到首页（水母位置 = 玩家位置，保持一致） */
+      try{ if(window.__closeEmbed) window.__closeEmbed(); }catch(_){}
+    });
+    /* 房间模式：点「作品与实验」板块和小镇窗口以外的地方，水母离开房间（像点遮罩关闭）。
+       用捕获阶段，连音效/标签等自行 stopPropagation 的控件也能触发退出。 */
+    document.addEventListener('click', e => {
+      if(mode!=='room') return;
+      const t=e.target;
+      const works=document.getElementById('posts');
+      if(works && works.contains(t)) return;       // 作品与实验板块内点击，不退出
+      if(t.closest && t.closest('.entry-card')) return; // 作品入口卡也在本板块内，不退出
+      if(box.contains(t)) return;                  // 小镇窗口本身留给房间内操作
+      const embed=document.getElementById('embedLayer');
+      if(embed && embed.contains(t)) return;       // 子页面内嵌层内点击，不退出（保留水母房间状态）
+      if(t===backBtn || backBtn.contains(t)) return; // 返回按钮自己处理退出
+      exitRoom();
+    }, true);
+    fragClose.addEventListener('click', e => { e.stopPropagation(); fragEl.classList.remove('on'); });
+
+    /* ---------- 像素绘制小工具 ---------- */
+    function px(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
+    function text(s,x,y,size,color){
+      ctx.fillStyle=color; ctx.font=size+'px monospace'; ctx.textAlign='center';
+      ctx.textBaseline='middle'; ctx.fillText(s, Math.round(x), Math.round(y));
+    }
+    function jellyDraw(x,y,s){
+      const c='rgba(159,224,221,.92)', edge='#2c8585';
+      const rx=9*s, ry=7*s;
+      // 圆润伞盖：逐行画半椭圆，像素颗粒但轮廓圆弧
+      for(let k=0;k<=Math.ceil(ry);k++){
+        const yy=y-ry+k, t=(yy-y)/ry;
+        const w=rx*Math.sqrt(Math.max(0,1-t*t));
+        if(w>.4) px(x-w, yy, w*2, 1, c);
+      }
+      // 伞盖下沿：略收的浅青边
+      for(let k=0;k<3;k++){
+        const w=rx*(1-k*.14);
+        px(x-w, y+k, w*2, 1, k===0?edge:'rgba(159,224,221,.62)');
+      }
+      // 触须：柔和摆动
+      for(let i=-2;i<=2;i++){
+        for(let k=0;k<7;k++){
+          const tx=x+i*3.4*s+Math.sin(jelly.bob*1.5+i+k*.4)*1.3*s;
+          px(tx, y+3+k*1.6*s, Math.max(1,1.4*s), 1, 'rgba(130,205,200,.8)');
+        }
+      }
+      px(x-3*s,y-4*s,2.4*s,1.6*s,'rgba(255,255,255,.9)'); // 高光
+    }
+
+    /* ---------- 街道渲染：第④版深海小镇（扁平几何，按画布比例自适应） ---------- */
+    function drawStreet(dt, now){
+      const G=groundY(), R=roofY(), D=doorY(), k=H/212;   // k=高度缩放，矩形 1、圆窗约 1.51
+      px(0,0,W,H,'#0c3a3b');
+      px(0,0,W,G,'#124748'); px(0,G,W,H-G,'#0a3233');
+      // 顶部小光点
+      for(let i=0;i<16;i++){
+        const sx=(i*47+13)%W, sy=(i*31+17)%(G-72);
+        px(sx,sy,1,1,'rgba(220,250,250,.55)');
+      }
+      // 同心水波圆弧（圆心略在房子上方）
+      ctx.save(); ctx.strokeStyle='rgba(110,195,195,.22)'; ctx.lineWidth=1;
+      const waveCY=Math.round(G-32);
+      for(let r=0;r<5;r++){
+        ctx.beginPath();
+        ctx.ellipse(W/2, waveCY, (30+r*40)*k*.85, (20+r*26)*k*.85, 0, Math.PI*1.08, Math.PI*1.92);
+        ctx.stroke();
+      }
+      ctx.restore();
+      // 海床 / 地平线
+      px(0,G,W,2,'#2c8585');
+      // 方屋
+      homes.forEach((h,i) => {
+        const bx=h.x, top=R-(i%2)*6*k, bw=h.w, bh=G-top;
+        const rnd=isRoundCanvas();
+        const entering = enterFx && enterFx.idx===i && (enterFx.phase==='wait'||enterFx.phase==='enter');
+        if(rnd){
+          /* 圆窗：第④版深海小镇 —— 纯矩形墙 + 比墙浅的扁屋檐 + 浅青方窗（左1右2，靠两侧墙边）+ 一扇深青小门 */
+          px(bx,top+14,bw,bh-14,'#2c8585');                    // 墙（从屋檐下沿起，避免墙穿出屋顶）
+          px(bx-5,top+6,bw+10,6,'#3f9a9a');                    // 扁屋檐（压到墙顶下方，对齐红线）
+          px(bx-5,top+12,bw+10,2,'#2a7474');                   // 屋檐下沿
+          const ww=18, wy=top+34, mw=12;
+          const wins = i%2===0 ? [bx+mw] : [bx+mw, bx+bw-mw-ww]; // 左房1窗靠左、右房2窗分列左右墙边，让出中间门上方
+          wins.forEach(wx=>px(wx,wy,ww,ww,'#9fe0dd'));         // 窗（无高光线）
+          // 门：贴着海床的深青小矩形；进屋时门自身透青光
+          const dw=Math.round(12*k), dh=Math.round(20*k), dy=G-dh;
+          px(h.doorX-dw/2,dy,dw,dh,'#124a4b');
+          if(entering){
+            const glow = enterFx.phase==='wait' ? .2+.55*Math.min(1,(now-enterFx.t0)/420) : .82;
+            ctx.save(); ctx.globalAlpha=glow; px(h.doorX-dw/2,dy,dw,dh,'#eafffb'); ctx.restore();
+          }
+          if(jelly.target===i && !entering){ px(h.doorX-dw/2,dy,dw,dh,'rgba(230,255,251,.3)'); }
+        }else{
+          const ww=Math.round(11*k), wx=Math.round(8*k), wy=Math.round(top+16*k);
+          px(bx,top,bw,bh,'#2c8585');
+          px(bx-4*k,top-7*k,bw+8*k,7*k,'#124a4b');      // 扁屋檐
+          px(bx-2*k,top,bw+4*k,2*k,'#1d6667');
+          px(bx+wx,wy,ww,ww,'#9fe0dd');                  // 窗
+          px(bx+bw-wx-ww,wy,ww,ww,'#9fe0dd');
+          px(bx+wx+5*k,wy,Math.max(1,k),ww,'rgba(255,255,255,.55)');
+          px(bx+bw-wx-ww+5*k,wy,Math.max(1,k),ww,'rgba(255,255,255,.55)');
+          const dw=Math.round(12*k), dh=Math.round(31*k);
+          px(h.doorX-dw/2,D,dw,dh,'#124a4b');
+          if(entering){
+            const glow = enterFx.phase==='wait' ? .22+.46*Math.min(1,(now-enterFx.t0)/420) : .78;
+            ctx.save(); ctx.globalAlpha=glow; px(h.doorX-dw/2+1*k,D+1*k,dw-2*k,dh-2*k,'#9fe0dd'); ctx.restore();
+          }
+          px(h.doorX+4*k,D+17*k,Math.max(1,2*k),Math.max(1,2*k),'#9fe0dd');
+          px(h.doorX-dw/2,D-10*k,dw,8*k,'#dff5f3'); text(String(i+1),h.doorX,D-6*k,Math.round(7*k),'#0d4a4b');
+          if(jelly.target===i && !entering){ px(bx,top-9*k,bw,Math.max(1,k),'#c8f5f0'); px(h.doorX-dw/2,D,dw,dh,'rgba(200,245,240,.3)'); }
+        }
+      });
+      // 气泡
+      for(let i=0;i<9;i++){
+        const bx=(i*37+((i*19)%53))%W;
+        const by=((i*47 - jelly.bob*9)%G+G)%G;
+        ctx.strokeStyle='rgba(160,225,220,.5)'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.arc(bx,by,Math.max(1,2*k),0,Math.PI*2); ctx.stroke();
+      }
+      ctx.save();
+      ctx.globalAlpha = jelly.alpha==null?1:jelly.alpha;
+      jellyDraw(jelly.x,jelly.y, (jelly.scale||1)*(isRoundCanvas()?1:k));  // 圆窗水母保持像素小尺寸，照参考图
+      ctx.restore();
+      // 进门后的水波扩散遮罩（从门口扩散的青色水波，随后转入房间）
+      if(enterFx && enterFx.phase==='fade'){
+        const p=Math.min(1,(now-enterFx.t0)/520);
+        const cx=enterFx.doorX, cy=D+15*k;
+        ctx.save();
+        ctx.fillStyle='#0c3a3b'; ctx.globalAlpha=p*.88; ctx.fillRect(0,0,W,H);
+        ctx.strokeStyle='rgba(159,224,221,.65)'; ctx.lineWidth=1;
+        for(let r=0;r<3;r++){
+          const rr=(6+p*230+r*13)*k;
+          ctx.globalAlpha=(1-p)*.7;
+          ctx.beginPath(); ctx.arc(cx,cy,rr,0,Math.PI*2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if(!N) text('还没有作品',W/2,Math.round(H*.52),Math.round(12*k),'#9fe0dd');
+    }
+
+    /* ---------- 第一人称：光线投射房间 ---------- */
+    const moveEl = document.getElementById('townMove');
+    const fwdBtn = document.getElementById('townFwd');
+    const backBtn2 = document.getElementById('townBack2');
+    const held = new Set();          // 键盘按住的方向
+    let btnMove = 0;                 // 按钮按住：1 前进 / -1 后退
+
+    function canStand(x,y){
+      const r = 0.3;
+      return [[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]].every(p =>
+        ROOM[Math.floor(p[1])] && ROOM[Math.floor(p[1])][Math.floor(p[0])] === '0');
+    }
+    function stepCam(dt){
+      if(mode!=='room') return;
+      if(held.has('a')||held.has('arrowleft'))  cam.a -= dt*0.0035;
+      if(held.has('d')||held.has('arrowright')) cam.a += dt*0.0035;
+      let f = btnMove;
+      if(held.has('w')||held.has('arrowup'))   f += 1;
+      if(held.has('s')||held.has('arrowdown')) f -= 1;
+      if(!f) return;
+      const step = f*dt*0.0032;                 // 约 3.2 格/秒
+      const nx = cam.x + Math.cos(cam.a)*step, ny = cam.y + Math.sin(cam.a)*step;
+      if(canStand(nx,ny)){ cam.x=nx; cam.y=ny; }
+      else { if(canStand(nx,cam.y)) cam.x=nx; if(canStand(cam.x,ny)) cam.y=ny; }  // 贴墙滑行
+    }
+    function initRoom(i){
+      const h = homes[i];
+      cam = {x:6.5, y:7.2, a:-Math.PI/2};
+      held.clear(); btnMove=0;
+      sprites = (h.frags.length ? h.frags : DEMO_FRAGS).slice(0,6).map((f,k) => ({
+        x: 4.0 + k*0.95, y: 4.2 + (k%2)*1.1, title:f.t, body:f.x, link:f.link||null, kind:k%2, sx:-99, sy:-99, sw:0, sh:0
+      }));
+      titleEl.textContent = gameWorld ? '游戏世界 · 赛博生物' : h.name;
+      hud.textContent = '拖动转视角 · W/S 或滚轮前后走 · 点纸片查看';
+      if(moveEl) moveEl.classList.add('on');
+      backBtn.hidden = false;
+    }
+    /* 水母回室外：窗口归位到右下角"首页"位置（含被拖出视口的情况），并清掉位置记忆 */
+    function homeWindow(){
+      box.style.left=''; box.style.top=''; box.style.right=''; box.style.bottom='';
+      box.classList.remove('dragging');
+      try{ localStorage.removeItem(KEY); }catch(_){}
+    }
+    function exitRoom(){
+      gameWorld=false;
+      mode='street'; fragEl.classList.remove('on'); backBtn.hidden=true;
+      held.clear(); btnMove=0;
+      enterFx=null; roomFade=null;
+      jelly.walk=null; jelly.target=null; jelly.scale=1; jelly.alpha=1; jelly.x=jellyStartX(); jelly.y=streetBase();
+      if(moveEl) moveEl.classList.remove('on');
+      homeWindow();
+      titleEl.textContent='深海小镇'; hud.textContent='点击作品卡片，水母会走向对应的房子';
+    }
+    function castRay(a){
+      const dx=Math.cos(a), dy=Math.sin(a);
+      let mx=Math.floor(cam.x), my=Math.floor(cam.y);
+      const ddx=Math.abs(1/(dx||1e-9)), ddy=Math.abs(1/(dy||1e-9));
+      const sx=dx<0?-1:1, sy=dy<0?-1:1;
+      let sdx=dx<0?(cam.x-mx)*ddx:(mx+1-cam.x)*ddx;
+      let sdy=dy<0?(cam.y-my)*ddy:(my+1-cam.y)*ddy;
+      let side=0, guard=0;
+      while(guard++<40){
+        if(sdx<sdy){ sdx+=ddx; mx+=sx; side=0; } else { sdy+=ddy; my+=sy; side=1; }
+        if(my<0||my>=ROOM.length||mx<0||mx>=ROOM[0].length||ROOM[my][mx]==='1') break;
+      }
+      const dist=side===0?(sdx-ddx):(sdy-ddy);
+      let wallX=side===0?cam.y+dist*dy:cam.x+dist*dx;
+      wallX-=Math.floor(wallX);
+      return {dist:Math.max(.05,dist), wallX:wallX, side:side, mx:mx, my:my};
+    }
+    function drawCeiling(){
+      /* 吊顶贴在真实天花板平面上：每列按水平角射线投到 y=1 的平面，
+         格子和灯板用世界坐标取模，所以转头/前后走都会跟着透视变化。 */
+      const hz=H/2, FOV=Math.PI/3, MAXD=12, BORDER=.06;
+      px(0,0,W,hz,'#0f3e3f');
+      for(let x=0;x<W;x++){
+        const a=cam.a+(x/W-.5)*FOV, rx=Math.cos(a), ry=Math.sin(a);
+        let start=0, cur=null;
+        for(let y=0;y<hz;y++){
+          const dy=hz-y;
+          let col='#0f3e3f';
+          if(dy>0){
+            const d=H/dy;                       // 天花板高 1 单位，投影高度 H/d
+            if(d<=MAXD){
+              const wx=cam.x+rx*d, wy=cam.y+ry*d;
+              const gx=Math.floor(wx), gy=Math.floor(wy);
+              const fx=wx-gx, fy=wy-gy;
+              if(fx<BORDER||fy<BORDER) col='#1d6667';        // 格栅框
+              else if((gx+gy)%2===0) col='#7fc4bf';          // 亮着的灯板
+              else col='#134c4d';                            // 暗格
+            }
+          }
+          if(col!==cur){ if(cur!==null) px(x,start,1,y-start,cur); cur=col; start=y; }
+        }
+        if(cur!==null) px(x,start,1,hz-start,cur);
+      }
+    }
+    function drawRoom(){
+      px(0,0,W,H,'#124748');
+      drawCeiling();                                      // 办公室方块灯吊顶
+      px(0,H/2,W,H/2,'#0a3233');                          // 海床
+      for(let r=1;r<8;r++){ const y=H/2 + (r*r*2.4); if(y<H) px(0,y,W,1,'#134344'); }
+      const FOV=Math.PI/3, cols=W;
+      for(let x=0;x<cols;x++){
+        const a=cam.a + (x/cols-.5)*FOV;
+        const hit=castRay(a);
+        const lh=Math.min(H*3, H/hit.dist);
+        const top=H/2-lh/2;
+        let c = hit.side ? '#1d6667' : '#2c8585';
+        if(hit.my===1 && hit.mx===6 && hit.wallX>.3 && hit.wallX<.7) c='#124a4b'; // 门：只在第 6 格
+        if(hit.my===0 && hit.mx===6 && hit.wallX>.15 && hit.wallX<.85) c='#9fe0dd'; // 窗：只在第 6 格
+        if(hit.side) c=shade(c,.82);
+        px(x,top,1,lh,c);
+        px(x,top,1,1,shade(c,1.25));
+      }
+      // 精灵（纸片/道具）按距离排序，由远到近画
+      sprites.map(s=>{
+        const dx=s.x-cam.x, dy=s.y-cam.y, dist=Math.hypot(dx,dy);
+        let rel=Math.atan2(dy,dx)-cam.a;
+        while(rel>Math.PI)rel-=Math.PI*2; while(rel<-Math.PI)rel+=Math.PI*2;
+        return {s:s, dist:dist, rel:rel};
+      }).filter(o=>Math.abs(o.rel)<FOV*.8 && o.dist>0.3).sort((a,b)=>b.dist-a.dist).forEach(o=>{
+        const sh=Math.min(150, 92/o.dist), sw=sh*.62;
+        const sx=W/2 + Math.tan(o.rel)/(FOV/2)*(W/2) - sw/2;
+        const sy=H/2 - sh*.30;
+        o.s.sx=sx; o.s.sy=sy; o.s.sw=sw; o.s.sh=sh;
+        if(o.s.kind===0){                                  // 纸片
+          px(sx,sy,sw,sh,'#fffdf0'); px(sx,sy,sw,2,'#efe6c8');
+          for(let l=0;l<5;l++) px(sx+4,sy+10+l*sh/7,sw-8,1,'#c7bfa4');
+          px(sx+sw-6,sy+sh-8,4,4,'#e8b0a0');
+        }else{                                             // 道具方块
+          px(sx,sy+sh*.28,sw,sh*.72,'#8fc7df');
+          px(sx,sy+sh*.14,sw,sh*.18,'#bfe4f2');
+          px(sx,sy+sh*.28,sw/2,sh*.72,'rgba(255,255,255,.22)');
+          px(sx+sw/3,sy+sh*.5,sw/4,sh/4,'#fff6d0');
+        }
+      });
+      // 十字准星
+      px(W/2-1,H/2-1,2,2,'rgba(255,255,255,.7)');
+    }
+    function shade(hex,k){
+      const m=/^#([0-9a-f]{6})$/i.exec(hex); if(!m) return hex;
+      const n=parseInt(m[1],16);
+      const r=Math.min(255,Math.round(((n>>16)&255)*k)), g=Math.min(255,Math.round(((n>>8)&255)*k)), b=Math.min(255,Math.round((n&255)*k));
+      return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);
+    }
+
+    /* ---------- 主循环 ---------- */
+    function frame(now){
+      raf=0; const dt=Math.min(50, now-last||16); last=now;
+      jelly.bob += dt/260;
+      if(mode==='street'){
+        if(jelly.walk){
+          const wk=jelly.walk, p=Math.min(1,(now-wk.t0)/wk.dur);
+          const e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;   // easeInOutQuad
+          jelly.x=wk.from+(wk.to-wk.from)*e;
+          jelly.y=streetBase()+Math.sin(p*Math.PI*3)*2.4*(1-p*.6);
+          if(p>=1){ jelly.walk=null; enterFx={phase:'wait', t0:now, idx:wk.idx, doorX:homes[wk.idx].doorX}; }
+        }else jelly.y=streetBase()+Math.sin(jelly.bob)*1.5;
+        // 进房门四段过场
+        if(enterFx){
+          const fx=enterFx, el=now-fx.t0;
+          if(fx.phase==='wait'){
+            jelly.x=fx.doorX; jelly.y=streetBase()+Math.sin(jelly.bob)*1.5;
+            if(el>420){ fx.phase='enter'; fx.t0=now; }
+          }else if(fx.phase==='enter'){
+            const p=Math.min(1,el/640), ep=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+            jelly.x=fx.doorX;
+            jelly.y=streetBase()-40*ep*(H/212); // 上浮到门口
+            jelly.scale=1-.82*ep;              // 缩小钻入
+            jelly.alpha=1-Math.pow(p,2.2);     // 渐隐
+            if(p>=1){ fx.phase='fade'; fx.t0=now; }
+          }else if(fx.phase==='fade'){
+            const p=Math.min(1,el/520);
+            if(p>=1){
+              const idx=fx.idx; enterFx=null;
+              jelly.walk=null; jelly.target=null; jelly.scale=1; jelly.alpha=1; jelly.x=jellyStartX(); jelly.y=streetBase();
+              mode='room'; initRoom(idx); roomFade={t0:now, dur:500};
+            }
+          }
+        }
+        drawStreet(dt, now);
+      }else {
+        stepCam(dt); drawRoom();
+        if(roomFade){
+          const p=Math.min(1,(now-roomFade.t0)/roomFade.dur);
+          if(p>=1) roomFade=null;
+          else{ ctx.save(); ctx.globalAlpha=1-p; ctx.fillStyle='#0c3a3b'; ctx.fillRect(0,0,W,H); ctx.restore(); }
+        }
+      }
+      if(running) raf=requestAnimationFrame(frame);
+    }
+    let running=false;
+    function start(){ if(running) return; running=true; last=performance.now(); raf=requestAnimationFrame(frame); }
+    function stop(){ running=false; if(raf) cancelAnimationFrame(raf); raf=0; }
+
+    /* ---------- 交互：转视角 / 点碎片 / 点房子 ---------- */
+    let look=null;
+    cv.addEventListener('pointerdown', e => {
+      if(e.button!==0) return;
+      const cr = cv.getBoundingClientRect();
+      /* 圆窗：按下点是否落在圆周环带（离圆心距离接近半径）→ 拖窗口；室内点圆内部仍是转视角 */
+      let onRim = false;
+      if(box.classList.contains('round')){
+        const R = cr.width/2;
+        const d = Math.hypot(e.clientX-(cr.left+R), e.clientY-(cr.top+R));
+        onRim = d >= R-16;   // 靠外一圈 16px 视为圆周
+      }
+      look={x:e.clientX, y:e.clientY, moved:0, dragging:false, onRim,
+            dx:e.clientX-cr.left, dy:e.clientY-cr.top};
+      cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+    cv.addEventListener('pointermove', e => {
+      if(!look) return;
+      const dx=e.clientX-look.x; look.x=e.clientX; look.moved+=Math.abs(dx);
+      /* 圆窗拖窗口：室外整圆可拖；室内只有从圆周环带按下才拖，圆内部仍转视角 */
+      if(box.classList.contains('round') && look.moved>6 && (mode==='street' || look.onRim)){
+        look.dragging=true;
+        const p = clampPos(e.clientX-look.dx, e.clientY-look.dy);
+        box.style.left=p.x+'px'; box.style.top=p.y+'px';
+        box.style.right='auto'; box.style.bottom='auto';
+        box.classList.add('dragging');
+        return;
+      }
+      if(mode==='room') cam.a += dx*0.012;
+    });
+    cv.addEventListener('pointerup', e => {
+      if(!look) return; const moved=look.moved, wasDrag=look.dragging; look=null;
+      box.classList.remove('dragging');
+      if(wasDrag){
+        const r=box.getBoundingClientRect();
+        try{ localStorage.setItem('aeroTownPos', JSON.stringify({x:Math.round(r.left), y:Math.round(r.top)})); }catch(_){}
+        return;
+      }
+      if(moved>6 || mode!=='room') return;
+      const r=cv.getBoundingClientRect();
+      const pxn=(e.clientX-r.left)/r.width*W, pyn=(e.clientY-r.top)/r.height*H;
+      const hit=sprites.filter(s=>s.sw>0 && pxn>=s.sx && pxn<=s.sx+s.sw && pyn>=s.sy && pyn<=s.sy+s.sh).sort((a,b)=>b.sw-a.sw)[0];
+      if(hit){
+        fragTitle.textContent=hit.title; fragText.textContent=hit.body;
+        if(hit.link){
+          const a=document.createElement('a');
+          a.href=hit.link.href; a.textContent=hit.link.text;
+          a.target='_blank'; a.rel='noopener noreferrer';
+          fragText.appendChild(a);
+        }
+        fragEl.classList.add('on');
+      }
+    });
+    cv.addEventListener('pointercancel', ()=>{ look=null; box.classList.remove('dragging'); });
+    cv.addEventListener('click', e => {
+      if(mode!=='street') return;
+      const r=cv.getBoundingClientRect(), pxn=(e.clientX-r.left)/r.width*W;
+      homes.forEach((h,i)=>{
+        if(pxn<h.x || pxn>h.x+h.w) return;
+        if(h.game){
+          /* 赛博生物专属房：点它打开游戏（水母同步走进游戏世界） */
+          try{ if(window.__openGameEmbed) window.__openGameEmbed(); }catch(_){}
+        }else visit(i);
+      });
+    });
+    cv.addEventListener('wheel', e => {
+      if(mode!=='room') return;
+      e.preventDefault(); e.stopPropagation();
+      const step = (e.deltaY < 0 ? 1 : -1) * 0.45;
+      const nx = cam.x + Math.cos(cam.a)*step, ny = cam.y + Math.sin(cam.a)*step;
+      if(canStand(nx,ny)){ cam.x=nx; cam.y=ny; }
+    }, {passive:false});
+
+    /* 手机/触屏：按住按钮持续走 */
+    function bindMove(btn, dir){
+      if(!btn) return;
+      const on  = e => { e.preventDefault(); e.stopPropagation(); btnMove=dir; btn.classList.add('hold'); btn.setPointerCapture && btn.setPointerCapture(e.pointerId); };
+      const off = e => { e.preventDefault(); e.stopPropagation(); btnMove=0; btn.classList.remove('hold'); };
+      btn.addEventListener('pointerdown', on);
+      btn.addEventListener('pointerup', off);
+      btn.addEventListener('pointercancel', off);
+      btn.addEventListener('lostpointercapture', off);
+    }
+    bindMove(fwdBtn, 1); bindMove(backBtn2, -1);
+
+    window.addEventListener('keydown', e => {
+      if(mode!=='room') return;
+      const k = e.key.toLowerCase();
+      if(k==='escape'){ e.stopPropagation(); exitRoom(); return; }
+      if(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+        e.preventDefault(); e.stopPropagation(); held.add(k);
+      }
+    });
+    window.addEventListener('keyup', e => held.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => held.clear());
+    document.addEventListener('visibilitychange', () => { if(document.hidden) stop(); else if(!box.classList.contains('hide')) start(); });
+
+    /* 外部调用：按 id 或下标派水母去某间房 */
+    function visit(i){
+      if(typeof i!=='number' || i<0 || i>=homes.length) return;
+      /* 不主动展开：收起/最小化时只更新水母的目标位置，等用户自己点按钮打开 */
+      if(mode==='room') exitRoom();
+      jelly.target=i;
+      jelly.walk={from:jelly.x, to:homes[i].doorX, t0:performance.now(), dur:Math.max(650, Math.min(2000, 380+Math.abs(homes[i].doorX-jelly.x)*6)), idx:i};
+      enterFx=null;
+      if(!box.classList.contains('hide') && !box.classList.contains('min')) start();
+    }
+    /* 默认收起成一枚按钮：桌面与手机都一样，未主动点开前不展开小窗口。
+       带 ?town=open 打开（从游戏页点「▦ 气泡小镇」跳回来）则默认展开小镇。 */
+    const wantTownOpen = /[?&]town=open(?:&|$|#)/.test(location.search || '');
+    const defaultHide = !box.classList.contains('hide') && !wantTownOpen;
+    if(defaultHide){ box.classList.add('hide'); reopen.classList.add('on'); }
+    start();
+    if(defaultHide) stop();   /* 收起时不空跑动画，点「▦ 气泡小镇」会重新 start */
+    /* 玩家进游戏世界：走到第一间房并打上"游戏世界"标记（房间标题会显示玩家所在位置） */
+    function visitGame(){
+      gameWorld=true;
+      visit(0);
+    }
+    return {visit: visit, exit: exitRoom, visitGame: visitGame, ids: function(){
+      const out=[]; posts.forEach((p,i)=>out.push({id:str(p.id), index:i})); return out;
+    }};
+  })();
+
+  /* 作品卡片点击 → 派小镇水母走向对应房子（同一时间只走一个目标） */
+  function townVisitById(id){
+    const arr = Town.ids ? Town.ids() : [];
+    const found = arr.find(o => o.id === id);
+    Town.visit(found ? found.index : 0);
+  }
+
+  /* 玩家位置联动桥：水母 = 玩家。打开子页面（游戏）→ 水母走进"游戏世界"的房子；
+     关闭/返回 → 水母回到街道。内嵌层 IIFE 通过 window.__aeroTownBridge 调用。 */
+  window.__aeroTownBridge = {
+    enterGame: function(){
+      /* 进游戏世界：走第一间房并打上标记，房间标题会显示"游戏世界 · 赛博生物" */
+      if(typeof Town.visitGame === 'function') Town.visitGame();
+      else Town.visit(0);
+    },
+    exitGame: function(){
+      /* 回首页街道：让水母从房间走出来（street 模式下调用也安全） */
+      Town.exit();
+    },
+    visitById: function(id){
+      /* 作品标题打开内嵌页时，水母走向这件作品对应的房子 */
+      if(id) townVisitById(id);
+    }
+  };
+
+  /* ============ 点击：全屏波纹 + 变形 + 气泡 + 声音 ============ */
+  function handleTap(e){
+    if(e.target.closest('.stat-ico')){ pokeJelly(); return; }   // 点本体只播专属互动，不游走/不起波纹
+    if(e.target.closest('.town, .town-reopen')) return;          // 小镇窗口内部交互独立，不触发全屏波纹
+    if(e.target.closest('.embed-layer')) return;                 // 子页面内嵌层内交互独立，不起波纹
+    swimJelly(e.clientX, e.clientY);
+    if(e.target.closest('input, button, a, .post, .ritem, aside, .sound')) return;
+    const x = e.clientX, y = e.clientY;
+    ripples.push({x:x, y:y, t:performance.now(), max:Math.max(innerWidth,innerHeight)*.62});
+    spawnBubbles(x,y);
+    spawnSoap(x,y);
+    warp(x,y);
+    bobCards(x,y);
+    Sfx.bubble(Math.random() < .35);
+  }
+  /* 触屏：手指一按下就触发会跟滚动打架（滑一下页面就起水波、水母乱游）。
+     改为按下先记账，抬起时确认"没怎么移动、也没按太久"才算点击；滚动手势会被浏览器发 pointercancel 取消。 */
+  let touchTap = null;
+  app.addEventListener('pointerdown', e => {
+    if(!e.isPrimary) return;                                     // 多指操作只认第一根
+    if(e.pointerType === 'touch'){
+      touchTap = {id:e.pointerId, x:e.clientX, y:e.clientY, t:performance.now(), target:e.target};
+      return;
+    }
+    handleTap(e);
+  });
+  app.addEventListener('pointerup', e => {
+    const tt = touchTap; if(!tt || e.pointerId !== tt.id) return;
+    touchTap = null;
+    const moved = Math.hypot(e.clientX - tt.x, e.clientY - tt.y), held = performance.now() - tt.t;
+    if(moved > 12 || held > 600) return;                         // 判定为滚动或长按，不触发
+    handleTap({clientX:e.clientX, clientY:e.clientY, target:tt.target});
+  });
+  app.addEventListener('pointercancel', () => { touchTap = null; });
+})();
+
+/* ============ 子页面内嵌窗口：点作品入口在本页内打开，圆窗小镇始终浮在最上层 ============
+   游戏页地址一律用相对路径 games/code-life.html：本地、GitHub Pages、WorkBuddy 预览都有效
+   （预览服务按目录提供文件，2026-12-10 实测）。预览地址的 hash 会随会话变化，
+   以前"优先用浏览器记住的地址、再退回写死地址"的做法会失效（实测打开 Not Found），已去掉。
+   只留一个后备：相对地址打开的是错误页/空页时，改用游戏页自己登记过的地址。 */
+(function(){
+  'use strict';
+  const layer = document.getElementById('embedLayer');
+  const frame = document.getElementById('embedFrame');
+  const titleEl = document.getElementById('embedTitle');
+  const closeBtn = document.getElementById('embedClose');
+  const card = document.querySelector('.entry-card .title-link');
+  const entryCardEl = document.querySelector('.entry-card');
+  if(!layer || !frame || !entryCardEl) return;   /* card 可能为 null：入口卡不存在时仍支持 posts 标题 */
+
+  function registeredGameUrl(){
+    let reg=''; try{ reg = localStorage.getItem('aeroGameUrl')||''; }catch(_){}
+    return /\/code-life\.html([?#]|$)/.test(reg) ? reg : '';   /* 旧文件名的地址一律不用 */
+  }
+  let embedTry = 0;                    /* 0 = 正在用相对路径；1 = 已换用登记地址，不再重复尝试 */
+  /* 通用打开：url = 作品自己的页面，label = 窗口标题，kind = 'game' 时水母进游戏世界房。
+     入口卡和 posts 里的作品标题都走这里，能力完全一致。 */
+  function openEmbed(url, label, kind){
+    const target = url || 'games/code-life.html';
+    titleEl.textContent = label || '数字生命 · 游戏';
+    embedTry = 0;
+    frame.src = target;                              /* 相对路径：本地 / GitHub Pages / 预览都有效 */
+    layer.classList.add('on');
+    /* 水母 = 玩家：玩家进作品页面，水母走进小镇对应的房子（圆窗里能看到"玩家在哪"） */
+    try{
+      const bridge = window.__aeroTownBridge;
+      if(kind === 'game' && bridge && bridge.enterGame) bridge.enterGame();  /* 赛博生物：游戏世界房 */
+      else if(bridge && bridge.visitById && kind && kind.id) bridge.visitById(kind.id);
+    }catch(_){}
+  }
+  /* 入口卡快捷调用（小镇房、旧接口）：默认打开赛博生物游戏 */
+  function openGameEmbed(){ openEmbed('games/code-life.html', '数字生命 · 游戏', 'game'); }
+  /* 后备：仅游戏页（code-life.html）用登记地址兜底预览里写死地址失效的情况；
+     其它作品页未必有 canvas，不能据此判为加载失败乱换地址。 */
+  frame.addEventListener('load', () => {
+    if(embedTry !== 0 || !layer.classList.contains('on')) return;
+    try{
+      const u = new URL(frame.src, location.href);
+      if(!/code-life\.html/.test(u.pathname)) return;   /* 非游戏页：不兜底 */
+    }catch(_){ return; }
+    let loaded = true;
+    try{
+      const doc = frame.contentDocument;
+      loaded = !!(doc && doc.querySelector('canvas'));
+    }catch(_){ loaded = true; }      /* 读不到内容（跨域/沙箱）时当作已加载，不乱换地址 */
+    if(loaded) return;
+    const reg = registeredGameUrl();
+    if(reg){ embedTry = 1; frame.src = reg; }
+  });
+  function closeEmbed(){
+    layer.classList.remove('on');
+    frame.src = 'about:blank';                       // 停掉子页动画，省电
+    /* 玩家离开游戏回到首页：水母同步回到街道 */
+    try{ if(window.__aeroTownBridge) window.__aeroTownBridge.exitGame(); }catch(_){}
+  }
+  window.__closeEmbed = closeEmbed;                  // 供圆窗 ‹ 按钮联动收起
+  window.__openGameEmbed = openGameEmbed;            // 供小镇「赛博生物」房点击打开游戏
+  /* 点卡片任意位置：水母走进"游戏世界"房间（水母=玩家，玩家看向这张卡）
+     —— 但只有点标题链接才真正打开游戏窗口。标题链接的事件会冒泡到这里，
+     用 e.defaultPrevented 判断，避免同一点击重复触发进房。 */
+  entryCardEl.addEventListener('click', e => {
+    if(e.button===1 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if(e.defaultPrevented) return;                   // 标题链接已处理，别重复
+    /* 标签只做右侧索引筛选，不进房、不展开详情 */
+    if(e.target.closest && e.target.closest('.tag')) return;
+    /* 正在拖选文字（想复制）→ 不动卡片，避免复制过程被收起打断 */
+    const sel = window.getSelection && window.getSelection();
+    if(sel && !sel.isCollapsed) return;
+    /* 展开状态下点文字部分不收起，方便选中/复制；收起时点文字仍可展开 */
+    if(entryCardEl.classList.contains('open') && e.target.closest && e.target.closest('.pt,.pd,.detail')) return;
+    entryCardEl.classList.toggle('open');
+    entryCardEl.setAttribute('aria-expanded', String(entryCardEl.classList.contains('open')));
+    try{ if(window.__aeroTownBridge) window.__aeroTownBridge.enterGame(); }catch(_){}
+  });
+  /* 键盘：焦点在卡片本身时 Enter/空格 = 展开/收起（和作品卡一致）；
+     焦点在标题链接、标签按钮上时交给它们自己响应，这里不拦。 */
+  entryCardEl.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    if(e.target !== entryCardEl) return;
+    e.preventDefault();
+    entryCardEl.classList.toggle('open');
+    entryCardEl.setAttribute('aria-expanded', String(entryCardEl.classList.contains('open')));
+    try{ if(window.__aeroTownBridge) window.__aeroTownBridge.enterGame(); }catch(_){}
+  });
+  /* 所有标题链接统一打开内嵌窗：入口卡 + posts 作品卡（都带 .title-link）。
+     事件委托，posts 重新渲染后不用重新绑定。卡片其它区域点了只展开/收起。 */
+  document.addEventListener('click', e => {
+    const link = e.target.closest && e.target.closest('.title-link');
+    if(!link) return;
+    if(e.button===1 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // 修饰键走原生新标签
+    e.preventDefault();
+    e.stopPropagation();                             // 别让卡片 handler 再展开/收起
+    const url = link.getAttribute('href') || '';
+    const isGame = /code-life\.html/.test(url) && !link.dataset.id;  /* 入口卡=游戏世界房 */
+    const id = link.dataset.id || '';
+    const label = isGame
+      ? '数字生命 · 游戏'
+      : (link.dataset.title || (link.querySelector('.t1') ? link.querySelector('.t1').textContent.trim() : '') || '作品')
+          + ' · ' + ((link.querySelector('span:not(.t1)') || {}).textContent || '').replace(/^·\s*/, '');
+    openEmbed(url, label, isGame ? 'game' : {id: id});
+  });
+  closeBtn.addEventListener('click', e => { e.stopPropagation(); closeEmbed(); });
+  /* 游戏页被嵌时点「返回首页」：postMessage 通知父页收起内嵌窗口，并回执确认。
+     只认当前内嵌窗自己发来的消息：别的页面/脚本发同样的字样一律忽略。 */
+  const fromEmbedFrame = e => !!(e && e.source && frame.contentWindow && e.source === frame.contentWindow);
+  window.addEventListener('message', e => {
+    if(!e.data) return;
+    const d = e.data;
+    if((d && d.type==='aero-close-embed') || d==='aero-close-embed'){
+      if(!fromEmbedFrame(e)) return;
+      closeEmbed();
+      try{ if(e.source && e.source.postMessage) e.source.postMessage({type:'aero-embed-closed'}, '*'); }catch(_){}
+    }
+  });
+  /* 游戏页加载成功后自登记自己的地址，供首页下次打开内嵌窗口时精确命中（预览 hash 会变） */
+  window.addEventListener('message', e => {
+    if(!e.data || e.data.type!=='aero-game-ready' || !fromEmbedFrame(e)) return;
+    try{ if(e.data.url) localStorage.setItem('aeroGameUrl', e.data.url); }catch(_){}
+  });
+})();
+
+/* 首页自登记：aero 主页被打开时把当前（最新版）地址记到同源 localStorage，
+   供游戏页「返回首页」动态读取。预览 hash 随会话变化，不写死。 */
+try{
+  if(/^https?:$|^file:$/.test(location.protocol)) localStorage.setItem('aeroHomeFinal', location.href);
+}catch(_){}
+</script>
+</body>
+</html>
